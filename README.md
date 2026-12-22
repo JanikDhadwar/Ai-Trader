@@ -136,6 +136,32 @@ If there is no new market date, the runner prints `NO NEW MARKET DATA` and exits
 
 If the live feature dataset is older than the latest processed paper date, the runner raises `STALE MARKET DATA` and stops. The system does not invent rows for weekends, holidays, missing sessions, or delayed data.
 
+## Local Dashboard
+
+See the paper account in a browser at `http://localhost:8765`:
+
+```bash
+.venv/bin/python src/dashboard.py
+```
+
+On Windows, run `scripts\dashboard_windows.bat`. Only the same computer can open the page. It is read-only and shows the result of the last pipeline run, so run the pipeline to update it. Use `--port` to change the port.
+
+## Windows
+
+Windows runs natively, without WSL. It needs Python 3.13 or 3.12. From the repository root, set up once:
+
+```bat
+scripts\setup_windows.bat
+```
+
+Then run the whole daily workflow after the US market closes:
+
+```bat
+scripts\run_windows.bat
+```
+
+A run during market hours records that day's decision from an unfinished price, and it is not revised later. For the individual commands in this README, use `.venv\Scripts\python.exe` in place of `.venv/bin/python`. The `.sh` checks are for Linux and WSL.
+
 ## Tests
 
 Run the V28 paper-trading tests with:

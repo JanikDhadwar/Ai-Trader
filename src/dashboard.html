@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Trader paper account</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --muted: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10);
+  --account: #257de0; --spy: #f47230;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --muted: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10);
+    --account: #338ced; --spy: #e76624;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 56px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 15px; font-weight: 600; }
+h2 { font-size: 16px; font-weight: 600; }
+.muted { color: var(--muted); }
+.hero { margin: 28px 0 32px; }
+.hero strong { display: block; font-size: clamp(36px, 7vw, 56px); line-height: 1.1; font-weight: 650; letter-spacing: -.02em; margin-bottom: 8px; }
+.ranges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.ranges button { font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.ranges button:hover { background: var(--grid); }
+.ranges button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+button:focus-visible, svg:focus-visible, summary:focus-visible { outline: 2px solid var(--account); outline-offset: 2px; }
+.note { font-size: 14px; margin-bottom: 14px; min-height: 21px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.tile { padding: 14px 16px; }
+.tile span { display: block; font-size: 13px; color: var(--muted); }
+.tile b { display: block; font-size: 26px; font-weight: 600; line-height: 1.3; }
+.card { padding: 18px 20px; margin-bottom: 12px; }
+.legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+.key { display: inline-block; width: 16px; height: 2px; vertical-align: middle; margin-right: 7px; }
+.plot { position: relative; }
+svg { display: block; width: 100%; height: 320px; touch-action: pan-y; border-radius: 4px; }
+svg text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#tip { position: absolute; top: 8px; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.14); padding: 8px 11px; font-size: 13px; white-space: nowrap; }
+#tip b { font-weight: 650; margin-right: 6px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 0 7px 16px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; font-size: 13px; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+tr:last-child td { border-bottom: 0; }
+summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+details .scroll { max-height: 320px; overflow-y: auto; margin-top: 10px; }
+#error { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-top: 16px; }
+[hidden] { display: none !important; }
+@media (max-width: 700px) { .tiles { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI-Trader <span class="muted">· pretend money only, no real orders</span></h1>
+  <p id="error" role="status" hidden></p>
+  <div id="content" hidden>
+    <section class="hero">
+      <strong id="choice"></strong>
+      <p id="detail" class="muted"></p>
+    </section>
+    <div class="ranges" id="ranges" role="group" aria-label="Period"></div>
+    <p class="note muted" id="note"></p>
+    <section class="tiles">
+      <div class="tile"><span>Paper account</span><b id="t-account"></b></div>
+      <div class="tile"><span>Just holding SPY</span><b id="t-spy"></b></div>
+      <div class="tile"><span>Account's worst drop</span><b id="t-drop"></b></div>
+      <div class="tile"><span>Days holding SPY</span><b id="t-held"></b></div>
+    </section>
+    <section class="card">
+      <h2>Return over the period</h2>
+      <div class="legend">
+        <span><i class="key" style="background:var(--account)"></i>Paper account</span>
+        <span><i class="key" style="background:var(--spy)"></i>Just holding SPY</span>
+      </div>
+      <div class="plot">
+        <svg id="chart" tabindex="0" role="img" aria-label="Return of the paper account and of holding SPY. Use the left and right arrow keys to read each day."></svg>
+        <div id="tip" hidden></div>
+      </div>
+      <details id="daily"><summary>Show daily values</summary><div class="scroll"><table id="values"></table></div></details>
+    </section>
+    <section class="card">
+      <h2>Latest completed trades</h2>
+      <div class="scroll"><table id="trades"></table></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+let state, view, range = "new", focus = null;
+
+const pct = (v, digits = 1) => {
+  const text = (Math.abs(v) * 100).toLocaleString("en-US", {minimumFractionDigits: digits, maximumFractionDigits: digits});
+  return (Number(text.replace(/,/g, "")) === 0 ? "" : v < 0 ? "\u2212" : "+") + text + "%";
+};
+const money = v => v.toLocaleString("en-US", {style: "currency", currency: "USD"});
+const day = (iso, options = {month: "short", day: "numeric", year: "numeric"}) =>
+  new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", {...options, timeZone: "UTC"});
+
+function rangeStart(key) {
+  const last = state.dates.length - 1;
+  if (key === "3m") return Math.max(0, last - 63);
+  if (key === "1y") return Math.max(0, last - 252);
+  if (key === "new") return Math.max(0, state.dates.findLastIndex(d => d <= state.training_end));
+  return 0;
+}
+const RANGES = {
+  "3m": ["Last 3 months", "The last 63 trading days."],
+  "1y": ["Last year", "The last 252 trading days."],
+  "new": ["Since training", "Only days the model had not seen when it was trained. This is the fairest view."],
+  "all": ["Everything", "Mostly the years the model was trained on, so this is not evidence that it works."],
+};
+
+function table(target, headings, rows) {
+  const make = (tag, values) => {
+    const row = document.createElement("tr");
+    for (const value of values) {
+      const cell = document.createElement(tag);
+      cell.textContent = value;
+      row.append(cell);
+    }
+    return row;
+  };
+  target.replaceChildren(make("th", headings), ...rows.map(r => make("td", r)));
+}
+
+function render() {
+  const start = rangeStart(range);
+  const dates = state.dates.slice(start);
+  const relative = values => values.slice(start).map(v => v / values[start] - 1);
+  view = {dates, account: relative(state.account), spy: relative(state.spy), held: state.held.slice(start)};
+
+  $("choice").textContent = state.position ? "Holding SPY" : "In cash";
+  $("detail").textContent =
+    `The model's choice at the close on ${day(state.as_of)}. The pretend account is worth ${money(state.equity)}` +
+    (state.position ? `, and it bought at ${money(state.entry_price)} a share on ${day(state.entry_date)}.` : ".");
+  $("note").textContent = RANGES[range][1];
+  for (const button of $("ranges").children) button.setAttribute("aria-pressed", button.dataset.range === range);
+
+  let peak = -Infinity, drop = 0;
+  for (const v of view.account) { peak = Math.max(peak, 1 + v); drop = Math.min(drop, (1 + v) / peak - 1); }
+  // The first day is the starting point, so it is not one of the period's days.
+  const held = view.held.slice(1);
+  $("t-account").textContent = pct(view.account.at(-1));
+  $("t-spy").textContent = pct(view.spy.at(-1));
+  $("t-drop").textContent = pct(drop);
+  $("t-held").textContent = held.length ? Math.round(100 * held.reduce((a, b) => a + b, 0) / held.length) + "%" : "\u2013";
+
+  const trades = state.trades.slice(-10).reverse();
+  table($("trades"), ["Bought", "Sold", "Buy price", "Sell price", "Return after costs"],
+    trades.map(t => [day(t.bought), day(t.sold), money(t.buy_price), money(t.sell_price), pct(t.return, 2)]));
+  focus = null;
+  renderValues();
+  draw();
+}
+
+function renderValues() {
+  if (!$("daily").open) return;
+  table($("values"), ["Date", "Paper account", "Just holding SPY", "Position"],
+    view.dates.map((d, i) => [day(d), pct(view.account[i]), pct(view.spy[i]), view.held[i] ? "SPY" : "Cash"]).reverse());
+}
+
+function ticks(low, high) {
+  const raw = (high - low) / 4 || 0.01;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map(m => m * power).find(s => s >= raw);
+  // A dip too small to see does not earn its own gridline below zero.
+  const first = low < 0 && low > -0.1 * step ? 0 : Math.floor(low / step), last = Math.ceil(high / step);
+  return Array.from({length: last - first + 1}, (_, i) => (first + i) * step);
+}
+
+function draw() {
+  const svg = $("chart"), width = svg.clientWidth, height = svg.clientHeight;
+  if (!width) return;
+  const all = view.account.concat(view.spy);
+  const low = all.reduce((a, b) => Math.min(a, b)), high = all.reduce((a, b) => Math.max(a, b));
+  const yTicks = ticks(low, high);
+  const digits = yTicks[1] - yTicks[0] < 0.0099 ? 1 : 0;
+  const box = {left: Math.max(...yTicks.map(t => pct(t, digits).length)) * 7.5 + 20, right: width - 10, top: 12, bottom: height - 28};
+  const n = view.dates.length;
+  const x = i => box.left + (n > 1 ? i / (n - 1) : 1) * (box.right - box.left);
+  const y = v => box.bottom - (v - yTicks[0]) / (yTicks.at(-1) - yTicks[0]) * (box.bottom - box.top);
+  view.x = x; view.y = y; view.box = box;
+
+  const add = (tag, attributes, text) => {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+    if (text) node.textContent = text;
+    svg.append(node);
+    return node;
+  };
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  for (const t of yTicks) {
+    add("line", {x1: box.left, x2: box.right, y1: y(t), y2: y(t), stroke: Math.abs(t) < 1e-9 ? "var(--axis)" : "var(--grid)"});
+    add("text", {x: box.left - 8, y: y(t) + 4, "text-anchor": "end"}, pct(t, digits));
+  }
+  const labels = Math.min(n, Math.max(2, Math.floor((box.right - box.left) / 130)));
+  for (let k = 0; k < labels; k++) {
+    const i = labels > 1 ? Math.round(k * (n - 1) / (labels - 1)) : 0;
+    const options = n > 260 ? {month: "short", year: "numeric"} : {month: "short", day: "numeric"};
+    add("text", {x: x(i), y: height - 6, "text-anchor": k === 0 ? "start" : k === labels - 1 ? "end" : "middle"}, day(view.dates[i], options));
+  }
+  view.cross = add("line", {y1: box.top, y2: box.bottom, stroke: "var(--axis)", visibility: "hidden"});
+  view.dots = [];
+  for (const [name, color] of [["spy", "var(--spy)"], ["account", "var(--account)"]]) {
+    const points = view[name].map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    add("polyline", {points, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"});
+    view.dots.push([name, add("circle", {r: 4.5, fill: color, stroke: "var(--surface)", "stroke-width": 2})]);
+  }
+  show(focus);
+}
+
+function show(index) {
+  focus = index;
+  const i = index ?? view.dates.length - 1, tip = $("tip");
+  for (const [name, dot] of view.dots) { dot.setAttribute("cx", view.x(i)); dot.setAttribute("cy", view.y(view[name][i])); }
+  view.cross.setAttribute("visibility", index === null ? "hidden" : "visible");
+  tip.hidden = index === null;
+  if (index === null) return;
+  view.cross.setAttribute("x1", view.x(i));
+  view.cross.setAttribute("x2", view.x(i));
+  const line = (value, label, color) => {
+    const row = document.createElement("div"), strong = document.createElement("b"), name = document.createElement("span");
+    if (color) { const key = document.createElement("i"); key.className = "key"; key.style.background = color; row.append(key); }
+    strong.textContent = value; name.textContent = label; name.className = "muted";
+    row.append(strong, name);
+    return row;
+  };
+  tip.replaceChildren(
+    line(day(view.dates[i]), view.held[i] ? "held SPY" : "in cash"),
+    line(pct(view.account[i]), "Paper account", "var(--account)"),
+    line(pct(view.spy[i]), "Just holding SPY", "var(--spy)"));
+  const gap = 12, right = view.x(i) + gap;
+  tip.style.left = Math.max(0, right + tip.offsetWidth > $("chart").clientWidth ? view.x(i) - gap - tip.offsetWidth : right) + "px";
+}
+
+$("chart").addEventListener("pointermove", event => {
+  const {left, right} = view.box, n = view.dates.length;
+  const at = (event.clientX - $("chart").getBoundingClientRect().left - left) / (right - left);
+  show(Math.max(0, Math.min(n - 1, Math.round(at * (n - 1)))));
+});
+$("chart").addEventListener("pointerleave", () => show(null));
+$("chart").addEventListener("blur", () => show(null));
+$("chart").addEventListener("keydown", event => {
+  const last = view.dates.length - 1, now = focus ?? last;
+  const next = {ArrowLeft: now - 1, ArrowRight: now + 1, Home: 0, End: last}[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  show(Math.max(0, Math.min(last, next)));
+});
+$("daily").addEventListener("toggle", renderValues);
+new ResizeObserver(() => { if (view) draw(); }).observe($("chart"));
+
+for (const [key, [label]] of Object.entries(RANGES)) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.dataset.range = key;
+  button.addEventListener("click", () => { range = key; render(); });
+  $("ranges").append(button);
+}
+
+async function refresh() {
+  try {
+    const response = await fetch("/api/state", {cache: "no-store"});
+    const next = await response.json();
+    if (!response.ok) throw new Error(next.error);
+    const changed = JSON.stringify(next) !== JSON.stringify(state);
+    state = next;
+    $("error").hidden = true;
+    $("content").hidden = false;
+    if (changed) render();
+  } catch (error) {
+    $("error").textContent = error instanceof TypeError
+      ? "The dashboard has stopped. Start it again to get new results."
+      : `Could not read the paper account: ${error.message}`;
+    $("error").hidden = false;
+  }
+}
+refresh();
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>

@@ -428,7 +428,7 @@ def main():
     print(
         f"Date range: "
         f"{data['Date'].min().date()} "
-        f"→ "
+        f"-> "
         f"{data['Date'].max().date()}"
     )
 
