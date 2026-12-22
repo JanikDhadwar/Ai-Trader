@@ -22,7 +22,7 @@ PLATFORM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "Installing platform web-layer requirements into $AI_TRADER_REPO/.venv ..."
 "$VENV_PY" -m pip install -q -r "$PLATFORM_DIR/backend/requirements.txt"
 
-echo "Starting V28 platform backend on http://0.0.0.0:8000 (LAN) ..."
+echo "Starting V28 platform backend on http://127.0.0.1:8000 (this computer only) ..."
 cd "$PLATFORM_DIR/backend"
 export AI_TRADER_REPO
-exec "$VENV_PY" -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+exec "$VENV_PY" run.py --no-browser "$@"

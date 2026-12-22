@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import champion, config, experience, market_hours, repo_bridge, scheduler, trainer
@@ -14,12 +16,23 @@ except Exception:
 
 app = FastAPI(title="V28 AI Trading Platform")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+ALLOWED_HOSTS = {"localhost", "127.0.0.1"}
+
+
+@app.middleware("http")
+async def local_requests_only(request: Request, call_next):
+    """The platform has no login, so only its own page on this computer may
+    use it. The Host check stops a website that points its domain at
+    127.0.0.1; the Origin check stops one that posts here directly."""
+    host = request.headers.get("host", "")
+    if host.rsplit(":", 1)[0] not in ALLOWED_HOSTS:
+        return JSONResponse({"detail": "Host not allowed."}, status_code=403)
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD") and origin is not None and urlsplit(origin).netloc != host:
+        return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
+    response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
 
 
 @app.on_event("startup")
@@ -63,10 +76,9 @@ def get_status():
 
 
 # ---------------------------------------------------------------------------
-# Auto-update — the master switch (default ON). While on, the real daily
-# pipeline runs itself once per trading day after the 16:15 ET close and
-# challenger training keeps cycling overnight on real data. No button
-# clicks required; "Run Today" is only an optional immediate trigger.
+# Auto-update — the master switch (default OFF). While on, the real daily
+# pipeline runs itself once per trading day after the 16:15 ET close.
+# Challenger training also needs the closed-market training switch.
 # ---------------------------------------------------------------------------
 @app.post("/api/auto-update/enable")
 def enable_auto_update():
@@ -174,12 +186,11 @@ def day_train_now():
 
 @app.get("/api/day-trading/training-log")
 def day_training_log(lines: int = 80):
-    import pathlib
-    p = pathlib.Path("/tmp/day_train.log")
+    p = Path(tempfile.gettempdir()) / "day_train.log"
     if not p.exists():
         return {"log": "", "note": "no log yet — training not started via src/train_day.py"}
     try:
-        txt = p.read_text()[-8000:]
+        txt = p.read_text(encoding="utf-8", errors="replace")[-8000:]
         # tail lines
         all_lines = txt.splitlines()
         tail = "\n".join(all_lines[-lines:])

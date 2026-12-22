@@ -136,6 +136,16 @@ If there is no new market date, the runner prints `NO NEW MARKET DATA` and exits
 
 If the live feature dataset is older than the latest processed paper date, the runner raises `STALE MARKET DATA` and stops. The system does not invent rows for weekends, holidays, missing sessions, or delayed data.
 
+## Browser Platform
+
+`v28-platform` is a local web app with charts, day trading and model training. It is paper trading only. On Windows, set it up and start it with:
+
+```bat
+scripts\platform_windows.bat
+```
+
+It opens `http://127.0.0.1:8000`, which only the same computer can use. Automatic pipeline runs and training are off until you switch them on in the app. See `v28-platform/README.md`.
+
 ## Tests
 
 Run the V28 paper-trading tests with:

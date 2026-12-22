@@ -21,7 +21,7 @@ of the system `python` in the commands below.
 
 ```bash
 cd ~
-git clone https://github.com/Theshadow4837/Ai-Trader.git
+git clone https://github.com/JanikDhadwar/Ai-Trader.git
 cd Ai-Trader
 ```
 
@@ -112,18 +112,17 @@ journalctl --user -u v28-platform.service -f
 ## What actually happens once it's running
 
 - The backend polls every minute. It does **nothing** until you click
-  **Enable Paper Trading** in the UI.
+  switch on **AUTO** in the UI.
 - Once enabled, it waits for each real NYSE trading day's session to
   close (4:15 PM ET, a few minutes after the actual close to make sure
   yfinance has posted the day's final bar), then runs your real daily
   pipeline — real `multi_data_loader.py` → real `features_live_v24.py` →
   real `v28_safety_gate.py` → real `v28_paper_runner.py` → real
   `v28_paper_report.py` — exactly once for that date.
-- Immediately after, it kicks off one automatic challenger-training cycle
-  in the background (a real PPO model trained on your real historical
+- If closed-market training is also on, it then starts a
+  challenger-training cycle in the background (a real PPO model trained on your real historical
   data, evaluated on the same held-out 2022–2023 window your V27/V28
-  models were validated on). This is the "trains every day paper trading
-  is enabled" loop.
+  models were validated on). It is off by default.
 - The frozen model file (`v28_seed_202_FROZEN.zip`) is never opened for
   writing by any part of this platform. A challenger only ever gets used
   going forward if it's promoted, and promotion only updates a small

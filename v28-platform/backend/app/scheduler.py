@@ -2,17 +2,18 @@
 Background scheduler.
 
 Rules:
-  - AUTO-UPDATE is ON by default (platform_state.json: auto_update=true).
-    The user never has to click anything: the platform watches the real
-    market calendar and, once each trading day's session has closed,
-    runs the real daily pipeline (real yfinance data -> real feature
-    build -> real safety gate -> real V28 forward inference -> real
-    report) exactly once for that date.
-  - Immediately after that day's decision is recorded, it kicks off one
-    automatic challenger training cycle (trainer.py), and while the
-    market is CLOSED it keeps challenger cycles running back-to-back all
-    night — always on REAL market data (data/market_features_v14.csv,
-    built from yfinance daily bars). It never touches the frozen model.
+  - AUTO-UPDATE is OFF by default (platform_state.json: auto_update).
+    Once switched on, the platform watches the real market calendar and,
+    once each trading day's session has closed, runs the real daily
+    pipeline (real yfinance data -> real feature build -> real safety
+    gate -> real V28 forward inference -> real report) exactly once for
+    that date.
+  - CLOSED-MARKET TRAINING is OFF by default too. With both on, the
+    platform starts a challenger training cycle (trainer.py) after that
+    day's decision is recorded, and while the market is CLOSED it keeps
+    challenger cycles running back-to-back all night — always on REAL
+    market data (data/market_features_v14.csv, built from yfinance daily
+    bars). It never touches the frozen model.
   - The legacy "paper trading enabled" switch still works and is OR-ed
     with auto-update; turning BOTH off fully stops the loop.
 """
@@ -38,13 +39,10 @@ def _read_state() -> dict:
         state = json.loads(config.STATE_FILE.read_text())
     else:
         state = {"enabled": False, "last_pipeline_date": None}
-    # AUTO-UPDATE defaults to ON: the daily pipeline + training loop runs
-    # itself after every real market close with zero clicks. The legacy
+    # Nothing runs by itself until the user switches it on. The legacy
     # "enabled" flag is still honored (OR-ed together below).
-    state.setdefault("auto_update", True)
-    # Closed-market (overnight) training defaults to ON whenever the loop
-    # is active, unless the user has explicitly turned it off.
-    state.setdefault("closed_market_training_enabled", True)
+    state.setdefault("auto_update", False)
+    state.setdefault("closed_market_training_enabled", False)
     state.setdefault("day_trading_enabled", False)
     return state
 
@@ -66,10 +64,9 @@ def set_enabled(value: bool) -> dict:
 
 
 def is_auto_update_enabled() -> bool:
-    """Master auto-update switch (default ON). While on, the daily real-data
-    pipeline runs itself after each market close and the challenger keeps
-    training overnight — no 'Run Today' click ever needed."""
-    return _read_state().get("auto_update", True)
+    """Master auto-update switch (default OFF). While on, the daily real-data
+    pipeline runs itself after each market close."""
+    return _read_state()["auto_update"]
 
 
 def set_auto_update_enabled(value: bool) -> dict:
@@ -83,15 +80,14 @@ def _loop_active(state: dict | None = None) -> bool:
     """The scheduler acts when EITHER the new auto-update switch OR the
     legacy paper-trading switch is on."""
     s = state if state is not None else _read_state()
-    return bool(s.get("auto_update", True) or s.get("enabled", False))
+    return bool(s["auto_update"] or s.get("enabled", False))
 
 
 def is_closed_market_training_enabled() -> bool:
     """Separate from the main paper-trading switch: this specifically
-    controls whether the overnight/closed-market challenger-training loop
-    is allowed to keep queuing new cycles. Paper trading (real daily
-    inference) is unaffected either way."""
-    return _read_state().get("closed_market_training_enabled", True)
+    controls whether challenger training may start by itself. Paper
+    trading (real daily inference) is unaffected either way."""
+    return _read_state()["closed_market_training_enabled"]
 
 
 def set_closed_market_training_enabled(value: bool) -> dict:
@@ -153,6 +149,9 @@ def _run_once_if_due() -> None:
         _record({"type": "experience_rebuild", "ok": True, "rows": n})
     except Exception as exc:  # noqa: BLE001
         _record({"type": "experience_rebuild", "ok": False, "error": str(exc)})
+
+    if not state["closed_market_training_enabled"]:
+        return
 
     # Kick off the first overnight training cycle right after today's real
     # decision landed. _run_continuous_training_if_market_closed() takes it

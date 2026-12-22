@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -38,11 +39,12 @@ class RunResult:
 
 
 def _python_bin() -> str:
-    """Prefer the repo's own venv (.venv/bin/python) per its README, else
-    fall back to the interpreter running this backend."""
-    venv_py = config.AI_TRADER_REPO / ".venv" / "bin" / "python"
-    if venv_py.exists():
-        return str(venv_py)
+    """Prefer the repo's own venv per its README, else fall back to the
+    interpreter running this backend."""
+    for name in ("Scripts/python.exe", "bin/python"):
+        venv_py = config.AI_TRADER_REPO / ".venv" / name
+        if venv_py.exists():
+            return str(venv_py)
     return sys.executable
 
 
@@ -87,7 +89,10 @@ def _run(script: str, *, timeout: int = 900) -> RunResult:
         cmd,
         cwd=str(config.AI_TRADER_REPO),
         capture_output=True,
-        text=True,
+        # The scripts print characters that the Windows code page lacks.
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONUTF8": "1"},
         timeout=timeout,
     )
     return RunResult(

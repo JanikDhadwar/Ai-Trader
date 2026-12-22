@@ -1,6 +1,6 @@
 # Integration notes
 
-This platform is wired directly to `github.com/Theshadow4837/Ai-Trader`.
+This platform is wired directly to `github.com/JanikDhadwar/Ai-Trader`.
 Nothing about your model, its training data, or its frozen weights is
 reimplemented — the backend shells out to (or directly imports) your
 actual scripts.
@@ -37,7 +37,7 @@ this frozen model from paper results."* This platform obeys that exactly:
 
 1. Default state: pointer says `V28-FROZEN`. Every day, `repo_bridge.py`
    runs your unmodified `v28_paper_runner.py`.
-2. Scheduler triggers one training cycle per trading day
+2. If you switch on closed-market training, the scheduler triggers it
    (`trainer.run_challenger_cycle`). It trains a fresh PPO model, evaluates
    it on the 2022–2023 development window, and compares it to the
    champion's **real** logged paper stats (computed the same way

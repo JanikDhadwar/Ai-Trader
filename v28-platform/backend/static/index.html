@@ -245,9 +245,9 @@
     <div class="spacer"></div>
     <div id="live-quote" class="live-quote" style="display:none"><span style="color:var(--text-dim)">SPY</span> <strong id="live-quote-price">—</strong> <span id="live-quote-change" class="up">—</span></div>
     <div class="et-clock" id="et-clock">--:--:-- ET</div>
-    <div class="auto-wrap" title="Auto-update runs the real daily pipeline by itself after each market close — no clicks needed. Training runs overnight on real historical bars.">
+    <div class="auto-wrap" title="Auto-update runs the real daily pipeline by itself after each market close. Off by default.">
       <b>AUTO</b>
-      <div class="switch small on" id="auto-switch"><div class="knob"></div></div>
+      <div class="switch small" id="auto-switch"><div class="knob"></div></div>
     </div>
     <button class="action" id="run-now-btn" title="Run the real pipeline right now (real yfinance data)">Run Now</button>
   </header>
@@ -553,7 +553,7 @@
             <span id="lab-data-detail" class="pill" style="max-width:100%;overflow:hidden;text-overflow:ellipsis">loading dataset…</span>
             <span id="lab-env-badge" class="pill"><span class="dot"></span><span>env: —</span></span>
           </div>
-          <div class="footnote" style="margin:0">Training uses only the real historical feature file <code>data/market_features_v14.csv</code> (2015 → 2023-12-29). No synthetic data. Auto-update keeps the challenger training overnight while the market is closed and instantly switches to live data at the open.</div>
+          <div class="footnote" style="margin:0">Training uses only the real historical feature file <code>data/market_features_v14.csv</code> (2015 → 2023-12-29). No synthetic data. With auto-update and closed-market training both on, the challenger trains overnight while the market is closed and stops queuing at the open.</div>
         </div>
         <div class="head" style="border-top:1px solid var(--line)"><h3>Closed-Market Training</h3><span id="cmt-indicator" class="pill"><span class="dot"></span><span>—</span></span></div>
         <div class="body">
@@ -634,15 +634,15 @@
     <!-- ===================== GUIDE ===================== -->
     <section class="view" id="view-guide">
       <div class="panel">
-        <div class="head"><h3>How this platform works</h3><span class="pill info"><span class="dot"></span>auto-update ON by default</span></div>
+        <div class="head"><h3>How this platform works</h3><span class="pill info"><span class="dot"></span>auto-update OFF by default</span></div>
         <div class="body">
 
-          <div class="guide-section-title">Auto-update — you don't have to click anything</div>
+          <div class="guide-section-title">Auto-update — off until you switch it on</div>
           <details class="guide-item" open>
             <summary>Do I have to click "Run Today" every day?</summary>
             <div class="g-body">
-              <b>No.</b> <b>Auto-update is ON by default.</b> The platform watches the real NYSE calendar and, once each trading day has closed (after <code>16:15 ET</code> when yfinance has posted the final bar), it automatically runs the full real pipeline: <code>multi_data_loader.py → features_live_v24.py → safety gate → v28_paper_runner.py → report</code> — once per trading day, on real data, with no click needed. The ticker at the top shows <b>Next auto-run after 16:15 ET</b> and the hero says the same. <code>Run Now</code> is only an optional “run immediately” override — it still uses real yfinance data.<br><br>
-              The <b>AUTO</b> switch in the header is the master toggle. Turn it off if you want to pause auto-runs (the platform then waits). The live <b>SPY</b> chip in the header shows the real intraday price while the market is open (cached 60s, straight from yfinance) so you can see the site is live without waiting for the close.
+              <b>Not if you switch on AUTO.</b> <b>Auto-update is OFF by default.</b> Once on, the platform watches the real NYSE calendar and, once each trading day has closed (after <code>16:15 ET</code> when yfinance has posted the final bar), it automatically runs the full real pipeline: <code>multi_data_loader.py → features_live_v24.py → safety gate → v28_paper_runner.py → report</code> — once per trading day, on real data, with no click needed. The ticker at the top shows <b>Next auto-run after 16:15 ET</b> and the hero says the same. <code>Run Now</code> is only an optional “run immediately” override — it still uses real yfinance data.<br><br>
+              The <b>AUTO</b> switch in the header is the master toggle. While it is off, the platform waits and only shows the results it already has. The live <b>SPY</b> chip in the header shows the real intraday price while the market is open (cached 60s, straight from yfinance) so you can see the site is live without waiting for the close.
             </div>
           </details>
           <details class="guide-item">
@@ -664,7 +664,7 @@
           <details class="guide-item">
             <summary>What is this platform, exactly?</summary>
             <div class="g-body">
-              A control layer around your real V28 paper-trading system (<code>github.com/Theshadow4837/Ai-Trader</code>). It runs your actual scripts, reads your actual data files, and never fabricates numbers. <b>Paper trading only</b> — real market data, simulated money, no brokerage connection, no real orders ever placed.
+              A control layer around your real V28 paper-trading system (<code>github.com/JanikDhadwar/Ai-Trader</code>). It runs your actual scripts, reads your actual data files, and never fabricates numbers. <b>Paper trading only</b> — real market data, simulated money, no brokerage connection, no real orders ever placed.
             </div>
           </details>
           <details class="guide-item">
@@ -700,7 +700,7 @@
           <details class="guide-item">
             <summary>What is "closed-market training"?</summary>
             <div class="g-body">
-              While the market is closed (nights/weekends/holidays) and Auto is on, the platform keeps a challenger training in the background — as soon as one 500k-step cycle finishes, it queues the next, back-to-back, all night on real historical data. This uses idle time to improve the challenger. At the open it auto-switches to live data and stops queuing (a cycle in flight finishes, but isn't replaced). The mode pill in the header always shows what it's doing now.
+              While the market is closed (nights/weekends/holidays), if Auto and this switch are both on (both are off by default), the platform keeps a challenger training in the background — as soon as one 500k-step cycle finishes, it queues the next, back-to-back, all night on real historical data. This uses idle time to improve the challenger. At the open it auto-switches to live data and stops queuing (a cycle in flight finishes, but isn't replaced). The mode pill in the header always shows what it's doing now.
             </div>
           </details>
           <details class="guide-item">
@@ -874,13 +874,16 @@ async function poll() {
   document.getElementById("ticker-data").textContent = td.rows ? `Real data: ${td.rows} rows · ${td.first_date} → ${td.last_date} · ${td.env || ""}` : "Data: real yfinance · checking…";
   document.getElementById("last-updated").textContent = "Updated " + new Date().toLocaleTimeString();
   const nextEl = document.getElementById("ticker-next");
-  if(mkt.is_trading_day && !mkt.is_past_daily_run_time) nextEl.textContent = `Next auto-run today after ${mkt.next_daily_run_after || "16:15 ET"}`;
+  const loopOn = !!(status.auto_update_enabled || status.paper_trading_enabled);
+  if(!loopOn) nextEl.textContent = "Auto-run off";
+  else if(mkt.is_trading_day && !mkt.is_past_daily_run_time) nextEl.textContent = `Next auto-run today after ${mkt.next_daily_run_after || "16:15 ET"}`;
   else if(mkt.is_trading_day && mkt.is_past_daily_run_time) nextEl.textContent = "Auto-run pending / just ran";
   else nextEl.textContent = "Next auto-run next trading day after close";
   // hero next run
   const heroNext = document.getElementById("hero-nextrun");
   if(heroNext){
-    if(mkt.is_trading_day && !mkt.is_past_daily_run_time) heroNext.textContent = `Auto-run today after ${mkt.next_daily_run_after || "16:15 ET"} — no click needed`;
+    if(!loopOn) heroNext.textContent = "Auto-update OFF — switch on AUTO to run after each close";
+    else if(mkt.is_trading_day && !mkt.is_past_daily_run_time) heroNext.textContent = `Auto-run today after ${mkt.next_daily_run_after || "16:15 ET"} — no click needed`;
     else if(tr.state==="training") heroNext.textContent = "Training overnight on real data — auto-switches to live at open";
     else heroNext.textContent = "Auto-update ON — next run after next close";
   }
@@ -929,9 +932,8 @@ async function poll() {
       <td style="color:var(--text-dim)">${(e.reason || e.note || (e.steps ? e.steps.map(s => s[0] + (s[1] ? '' : '!')).join(', ') : '')) || "—"}</td>
     </tr>`).join("") : `<tr><td colspan="3" style="color:var(--text-dim)">No scheduler activity yet.</td></tr>`;
 
-  // active loop: auto or legacy enabled both allow data loads
-  const active = !!(status.auto_update_enabled || status.paper_trading_enabled);
-  if (active) { await loadTrading(); await loadLab(); }
+  await loadTrading();
+  await loadLab();
   await loadDailyAnalytics();
   await loadSessions();
   loadLiveQuote();

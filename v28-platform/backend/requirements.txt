@@ -13,3 +13,6 @@ tqdm>=4.66
 # Optional but recommended: exact NYSE holiday calendar instead of the
 # hardcoded fallback list in market_hours.py.
 pandas_market_calendars>=4.3
+
+# Windows has no time zone database of its own.
+tzdata; sys_platform == "win32"

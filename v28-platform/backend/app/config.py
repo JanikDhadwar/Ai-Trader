@@ -1,10 +1,10 @@
 """
 Central configuration for the V28 platform's real integration with the
-Ai-Trader repo (https://github.com/Theshadow4837/Ai-Trader).
+Ai-Trader repo (https://github.com/JanikDhadwar/Ai-Trader).
 
 Everything the backend needs to find your actual code/data lives here.
-Set AI_TRADER_REPO to the absolute path of your cloned Ai-Trader repo
-before starting the backend (see ARCH_SETUP.md).
+AI_TRADER_REPO defaults to the repo that contains this platform. Set it to
+the absolute path of another clone to use that one instead.
 
 Nothing in this file touches the frozen model. The frozen model file is
 read-only from the platform's point of view, always.
@@ -16,10 +16,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # ---------------------------------------------------------------------------
-# Path to your cloned Ai-Trader repo. Must contain src/, data/, models/.
+# Path to the Ai-Trader repo. Must contain src/, data/, models/.
 # ---------------------------------------------------------------------------
 AI_TRADER_REPO = Path(
-    os.environ.get("AI_TRADER_REPO", str(Path.home() / "Ai-Trader"))
+    os.environ.get("AI_TRADER_REPO", str(Path(__file__).resolve().parents[3]))
 ).expanduser().resolve()
 
 SRC_DIR = AI_TRADER_REPO / "src"
