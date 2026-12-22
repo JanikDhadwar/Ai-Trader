@@ -246,7 +246,7 @@ def main():
     print(
         f"Date range: "
         f"{combined['Date'].min().date()} "
-        f"→ "
+        f"-> "
         f"{combined['Date'].max().date()}"
     )
 

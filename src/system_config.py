@@ -135,7 +135,7 @@ def print_config():
     print()
     print(f"Model:               {MODEL_FILE.name}")
     print(f"Feature count:       {FEATURE_COUNT}")
-    print(f"Training period:     {TRAIN_START} → {TRAIN_END}")
+    print(f"Training period:     {TRAIN_START} -> {TRAIN_END}")
 
     print()
     print(

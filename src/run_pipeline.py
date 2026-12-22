@@ -99,7 +99,7 @@ def main():
     # --------------------------------------------------------
 
     run_step(
-        "STEP 1 — PRODUCTION PREFLIGHT",
+        "STEP 1 - PRODUCTION PREFLIGHT",
         [
             python,
             "src/v28_preflight.py",
@@ -111,7 +111,7 @@ def main():
     # --------------------------------------------------------
 
     run_step(
-        "STEP 2 — MARKET DATA UPDATE",
+        "STEP 2 - MARKET DATA UPDATE",
         [
             python,
             "src/multi_data_loader.py",
@@ -123,7 +123,7 @@ def main():
     # --------------------------------------------------------
 
     run_step(
-        "STEP 3 — LIVE FEATURE GENERATION",
+        "STEP 3 - LIVE FEATURE GENERATION",
         [
             python,
             "src/features_live_v24.py",
@@ -135,7 +135,7 @@ def main():
     # --------------------------------------------------------
 
     run_step(
-        "STEP 4 — V28 PAPER INFERENCE",
+        "STEP 4 - V28 PAPER INFERENCE",
         [
             python,
             "src/v28_paper_runner.py",
@@ -147,7 +147,7 @@ def main():
     # --------------------------------------------------------
 
     run_step(
-        "STEP 5 — PAPER PERFORMANCE REPORT",
+        "STEP 5 - PAPER PERFORMANCE REPORT",
         [
             python,
             "src/v28_paper_report.py",

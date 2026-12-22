@@ -769,7 +769,7 @@ def main():
     print(
         f"[V28] Dataset range: "
         f"{df['Date'].iloc[0].date()} "
-        f"→ "
+        f"-> "
         f"{df['Date'].iloc[-1].date()}"
     )
 
@@ -922,7 +922,7 @@ def main():
     print(
         f"[V28] New period: "
         f"{paper['Date'].iloc[0].date()} "
-        f"→ "
+        f"-> "
         f"{paper['Date'].iloc[-1].date()}"
     )
 
