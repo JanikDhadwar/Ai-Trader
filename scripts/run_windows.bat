@@ -9,5 +9,5 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 
-".venv\Scripts\python.exe" src\run_pipeline.py
+".venv\Scripts\python.exe" -u src\run_pipeline.py
 exit /b %ERRORLEVEL%
