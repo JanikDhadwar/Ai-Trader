@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+
+# Files the platform writes while it runs
+data/platform/
+data/intraday/
+data/intraday_features.csv
+data/day_paper_*
+models/day/
+models/v28/v28_platform_candidates/

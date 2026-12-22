@@ -22,6 +22,8 @@ Actions:
 
 from pathlib import Path
 
+import time
+
 import numpy as np
 
 from stable_baselines3 import PPO
@@ -29,6 +31,13 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.evaluation import evaluate_policy
 
 from trading_env_v25 import TradingEnvironment
+
+try:
+    from tqdm.auto import tqdm
+
+    HAS_TQDM = True
+except ImportError:
+    HAS_TQDM = False
 
 
 # ============================================================
@@ -51,19 +60,46 @@ SEED = 42
 
 
 # ============================================================
-# TRAINING CALLBACK
+# TRAINING CALLBACK — rich progress: tqdm + ETA + % + fps + mean reward
 # ============================================================
 
 class ProgressCallback(BaseCallback):
 
-    def __init__(self, print_every=10_000):
+    def __init__(self, total_timesteps=None, print_every=10_000, tag="[V25]"):
 
         super().__init__()
 
+        self.total_timesteps = total_timesteps
         self.print_every = print_every
+        self.tag = tag
         self.last_print = 0
+        self.start_time = None
+        self.pbar = None
 
-    def _on_step(self):
+    def _on_training_start(self) -> None:
+        self.start_time = time.time()
+        total = self.total_timesteps or getattr(self, "_total_timesteps", None) or 0
+        if HAS_TQDM and total:
+            try:
+                self.pbar = tqdm(
+                    total=total,
+                    desc=f"{self.tag} Training",
+                    unit=" step",
+                    dynamic_ncols=True,
+                    bar_format="{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}]",
+                )
+            except Exception:
+                self.pbar = None
+
+    def _on_step(self) -> bool:
+
+        if self.pbar is not None:
+            try:
+                delta = self.num_timesteps - self.pbar.n
+                if delta > 0:
+                    self.pbar.update(delta)
+            except Exception:
+                pass
 
         if (
             self.num_timesteps
@@ -75,13 +111,44 @@ class ProgressCallback(BaseCallback):
                 self.num_timesteps
             )
 
+            elapsed = time.time() - self.start_time if self.start_time else 0.0
+            fps = self.num_timesteps / elapsed if elapsed > 1e-6 else 0.0
+            total = self.total_timesteps or getattr(self, "_total_timesteps", None) or 0
+            if total > 0:
+                pct = 100.0 * self.num_timesteps / total
+                remaining = total - self.num_timesteps
+                eta = remaining / fps if fps > 1e-6 else 0.0
+                pct_str = f"{pct:5.1f}%"
+                eta_str = f"ETA {eta/60:5.1f}min"
+            else:
+                pct_str = "---"
+                eta_str = "ETA ---"
+
+            buf = list(self.model.ep_info_buffer) if getattr(self.model, "ep_info_buffer", None) else []
+            mean_r = float(sum(e["r"] for e in buf) / len(buf)) if buf else None
+            mean_r_str = f" | mean_ep_reward={mean_r:+.4f}" if mean_r is not None else ""
+
             print(
-                f"[V25] "
-                f"Training steps: "
-                f"{self.num_timesteps:,}"
+                f"{self.tag} {self.num_timesteps:,}/{total:,}" if total else f"{self.tag} {self.num_timesteps:,}"
+                + f" ({pct_str}) | {elapsed/60:.1f}min elapsed | {eta_str} | {fps:.0f} steps/s{mean_r_str}",
+                flush=True,
             )
 
         return True
+
+    def _on_training_end(self) -> None:
+        if self.pbar is not None:
+            try:
+                self.pbar.close()
+            except Exception:
+                pass
+            self.pbar = None
+        if self.start_time is not None:
+            elapsed = time.time() - self.start_time
+            print(
+                f"{self.tag} Training complete: {self.num_timesteps:,} steps in {elapsed/60:.1f} min ({elapsed:.0f}s)",
+                flush=True,
+            )
 
 
 # ============================================================
@@ -168,7 +235,7 @@ def train():
 
         seed=SEED,
 
-        device="auto",
+        device="cpu",
     )
 
     print()
@@ -187,7 +254,7 @@ def train():
 
     model.learn(
         total_timesteps=TOTAL_TIMESTEPS,
-        callback=ProgressCallback(),
+        callback=ProgressCallback(total_timesteps=TOTAL_TIMESTEPS, tag="[V25]"),
         reset_num_timesteps=True,
     )
 
