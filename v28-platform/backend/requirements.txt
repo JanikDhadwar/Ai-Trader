@@ -1,0 +1,18 @@
+# These are installed INTO the Ai-Trader repo's own virtualenv
+# (AI-Trader/.venv), not a separate one — see ARCH_SETUP.md for why.
+# The repo's own requirements.txt already provides: stable-baselines3,
+# gymnasium, torch, pandas, numpy, yfinance. This file only adds the
+# web-server layer on top of that.
+
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+
+tqdm>=4.66
+
+# Optional but recommended: exact NYSE holiday calendar instead of the
+# hardcoded fallback list in market_hours.py.
+pandas_market_calendars>=4.3
+
+# Windows has no time zone database of its own.
+tzdata; sys_platform == "win32"

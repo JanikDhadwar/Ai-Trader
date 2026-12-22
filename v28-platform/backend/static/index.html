@@ -1,0 +1,1958 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>V28 · Paper Trading Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:        #070a0e;
+    --bg2:       #0b0f14;
+    --panel:     #0f1721;
+    --panel-2:   #131e2b;
+    --panel-3:   #162333;
+    --line:      #1e2e42;
+    --line2:     #1a2840;
+    --text:      #e6eef7;
+    --text-dim:  #7e94ae;
+    --text-faint:#4e647d;
+    --amber:     #ffb020;
+    --green:     #2ee6a7;
+    --red:       #ff5d6b;
+    --blue:      #3da8ff;
+    --cyan:      #22d3ee;
+    --purple:    #a78bfa;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Inter", ui-sans-serif, -apple-system, Segoe UI, sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:radial-gradient(1200px 600px at 20% -10%, #122136 0%, transparent 60%), radial-gradient(900px 500px at 90% 0%, #0f1f2e 0%, transparent 55%), var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+  a{color:inherit}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#1e2f45;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#26405c}
+
+  /* top bar */
+  header{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 16px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(16,26,40,.92), rgba(10,14,20,.92));
+    backdrop-filter: blur(10px) saturate(1.2);
+    position:sticky;top:0;z-index:50;
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg, #ffb020, #ff8a00);display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:13px;color:#1a0f00;letter-spacing:.02em;box-shadow:0 4px 14px rgba(255,176,32,.35)}
+  .brand-text{line-height:1}
+  .brand-text b{font-family:var(--mono);font-weight:700;letter-spacing:.08em;font-size:13px;color:var(--text)}
+  .brand-text small{display:block;font-size:10px;letter-spacing:.12em;color:var(--text-dim);font-weight:600;margin-top:1px}
+  .pill{
+    font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:999px;
+    border:1px solid var(--line);color:var(--text-dim);display:inline-flex;align-items:center;gap:7px;
+    white-space:nowrap;background:rgba(255,255,255,.03)
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--text-dim);flex:none;position:relative}
+  .pill.ok{color:var(--green);border-color:rgba(46,230,167,.25);background:rgba(46,230,167,.08)}
+  .pill.ok .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .pill.ok.live .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--green);opacity:.5;animation:pulse 1.8s infinite}
+  .pill.bad{color:var(--red);border-color:rgba(255,93,107,.25);background:rgba(255,93,107,.08)}
+  .pill.bad .dot{background:var(--red);box-shadow:0 0 8px var(--red)}
+  .pill.warn{color:var(--amber);border-color:rgba(255,176,32,.25);background:rgba(255,176,32,.08)}
+  .pill.warn .dot{background:var(--amber)}
+  .pill.info{color:var(--cyan);border-color:rgba(34,211,238,.25);background:rgba(34,211,238,.08)}
+  .pill.info .dot{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .pill.off{opacity:.7}
+  @keyframes pulse{0%{transform:scale(.8);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+  header .spacer{flex:1}
+  .tabs{display:flex;gap:2px;margin-left:4px;flex-wrap:wrap;background:rgba(255,255,255,.04);padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.06)}
+  .tab{
+    font-family:var(--mono);font-size:11px;font-weight:600;padding:7px 13px;color:var(--text-dim);
+    cursor:pointer;border-radius:999px;user-select:none;white-space:nowrap;transition:.15s;
+  }
+  .tab.active{color:#071018;background:linear-gradient(180deg,#e6f0ff,#c9ddff);box-shadow:0 2px 10px rgba(120,160,255,.25)}
+  .tab:hover{color:var(--text)}
+  button.action{
+    font-family:var(--mono);font-size:12px;padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);white-space:nowrap;transition:.15s;font-weight:600
+  }
+  button.action:hover{border-color:var(--text-dim);transform:translateY(-1px)}
+  button.action.primary{background:linear-gradient(180deg,#ffb020,#ff8f00);color:#1a0f00;border-color:#ff8f00;font-weight:700;box-shadow:0 4px 14px rgba(255,176,32,.25)}
+  button.action.primary:hover{filter:brightness(1.05)}
+  button.action.stop{background:rgba(255,93,107,.12);color:var(--red);border-color:rgba(255,93,107,.3)}
+  button.action.small{padding:5px 10px;font-size:11px}
+  button.action:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .auto-wrap{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+  .auto-wrap b{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--text-dim)}
+  .live-quote{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;border:1px solid rgba(34,211,238,.2);background:rgba(34,211,238,.08);font-family:var(--mono);font-size:11px}
+  .live-quote strong{color:var(--text)}
+  .live-quote .up{color:var(--green)} .live-quote .down{color:var(--red)}
+  .et-clock{font-family:var(--mono);font-size:11px;color:var(--text-dim);padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+
+  main{padding:16px 22px;max-width:none;width:100%;margin:0;box-sizing:border-box}
+  .view{display:none;animation:fade .22s ease;max-width:none;width:100%}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  #offline{
+    display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:16px;padding:40px;
+    background:radial-gradient(800px 400px at 50% 0%, rgba(255,93,107,.12), transparent 60%), var(--bg);
+  }
+  #offline.active{display:flex}
+  #offline .glyph{font-family:var(--mono);font-size:12px;color:var(--red);letter-spacing:.14em}
+  #offline h1{font-family:var(--mono);font-size:26px;color:var(--text);margin:0;letter-spacing:.02em}
+  #offline p{color:var(--text-dim);max-width:620px;line-height:1.7;font-size:14px}
+  #offline code{background:var(--panel-2);border:1px solid var(--line);padding:2px 7px;border-radius:6px;color:var(--amber);font-family:var(--mono)}
+  .scan{width:320px;height:3px;background:var(--line);position:relative;overflow:hidden;border-radius:99px}
+  .scan::after{content:"";position:absolute;left:-40%;top:0;height:100%;width:40%;background:linear-gradient(90deg, transparent, var(--red), transparent);animation:scan 1.35s ease-in-out infinite;}
+  @keyframes scan{0%{left:-40%}100%{left:100%}}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)), var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;transition:.15s}
+  .card:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .card .label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--text-dim);text-transform:uppercase;font-weight:600}
+  .card .value{font-family:var(--mono);font-size:24px;margin-top:6px;font-weight:700;letter-spacing:-.02em}
+  .card .value.up{color:var(--green)}
+  .card .value.down{color:var(--red)}
+  .card .value.small{font-size:16px}
+  .card .sub{font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-top:4px}
+
+  .hero{display:grid;grid-template-columns:1.35fr .9fr;gap:12px;margin-bottom:12px}
+  @media(max-width:980px){.hero{grid-template-columns:1fr}}
+  .hero-main{background:linear-gradient(135deg, rgba(255,176,32,.14), rgba(255,138,0,.06) 35%, rgba(34,211,238,.06) 100%), linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), var(--panel);border:1px solid rgba(255,176,32,.18);border-radius:16px;padding:16px;overflow:hidden;position:relative}
+  .hero-main::after{content:"";position:absolute;right:-40px;top:-40px;width:220px;height:220px;background:radial-gradient(circle, rgba(255,176,32,.18), transparent 70%);pointer-events:none}
+  .hero-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--amber);font-weight:700}
+  .hero-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .hero-equity{font-family:var(--mono);font-size:34px;font-weight:800;letter-spacing:-.03em}
+  .hero-badge{font-family:var(--mono);font-size:12px;padding:4px 8px;border-radius:999px;font-weight:700}
+  .hero-badge.up{background:rgba(46,230,167,.12);color:var(--green);border:1px solid rgba(46,230,167,.25)}
+  .hero-badge.down{background:rgba(255,93,107,.12);color:var(--red);border:1px solid rgba(255,93,107,.25)}
+  .hero-meta{font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap}
+  .hero-spark{width:100%;height:54px;display:block;margin-top:10px;opacity:.95}
+  .hero-side{display:flex;flex-direction:column;gap:10px}
+  .mini-stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)), var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  .panel .head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px;background:rgba(255,255,255,.02)}
+  .panel .head h3{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);margin:0;font-weight:700}
+  .panel .body{padding:14px}
+  .panel .foot{padding:8px 14px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:rgba(255,255,255,.015)}
+
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+  th{text-align:left;color:var(--text-faint);font-weight:600;padding:7px 10px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.06em;text-transform:uppercase;position:sticky;top:0;background:var(--panel);z-index:1}
+  td{padding:7px 10px;border-bottom:1px solid #121d2a}
+  tr:hover td{background:rgba(255,255,255,.03)}
+  .buy{color:var(--green)} .sell{color:var(--red)} .flat{color:var(--text-dim)}
+  .verdict{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);letter-spacing:.04em;font-weight:700}
+  .verdict.good{color:var(--green);border-color:rgba(46,230,167,.25);background:rgba(46,230,167,.08)}
+  .verdict.bad{color:var(--red);border-color:rgba(255,93,107,.25);background:rgba(255,93,107,.08)}
+  .verdict.open{color:var(--text-dim)}
+  .verdict.pending{color:var(--amber);border-color:rgba(255,176,32,.25);background:rgba(255,176,32,.08)}
+  .verdict.neutral{color:var(--text-dim);border-color:var(--line)}
+  .signal{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);letter-spacing:.05em;font-weight:800;white-space:nowrap}
+  .signal.buy{color:#061a14;background:rgba(46,230,167,.14);border-color:rgba(46,230,167,.35)}
+  .signal.sell{color:#ffe9ec;background:rgba(255,93,107,.16);border-color:rgba(255,93,107,.4)}
+  .signal.hold-long{color:var(--green);background:rgba(46,230,167,.08);border-color:rgba(46,230,167,.18)}
+  .signal.hold-flat{color:var(--text-dim);background:rgba(255,255,255,.04);border-color:var(--line)}
+
+  .chart-wrap{position:relative;background:linear-gradient(180deg, rgba(255,255,255,.02), transparent), var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px}
+  svg.chart{width:100%;height:420px;display:block;cursor:crosshair}
+  svg.timeline{width:100%;height:96px;display:block}
+  @media(max-width:900px){ svg.chart{height:320px} }
+  .tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(10,16,26,.92);border:1px solid var(--line);color:var(--text);font-family:var(--mono);font-size:11px;padding:7px 9px;border-radius:8px;pointer-events:none;display:none;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:2}
+  .tip.show{display:block}
+  .y-labels{position:absolute;right:8px;top:8px;bottom:32px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+  .y-labels span{font-family:var(--mono);font-size:10px;color:var(--text-dim);background:rgba(10,16,26,.7);padding:1px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.06)}
+  .x-labels{display:flex;justify-content:space-between;padding:6px 4px 0;font-family:var(--mono);font-size:10px;color:var(--text-faint)}
+
+  .two-col{display:grid;grid-template-columns:1.45fr .9fr;gap:12px}
+  @media (max-width:980px){.two-col{grid-template-columns:1fr}}
+  .three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media (max-width:900px){.three-col{grid-template-columns:1fr}}
+
+  .range-btns{display:flex;gap:4px;background:rgba(255,255,255,.05);padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.06)}
+  .range-btn{
+    font-family:var(--mono);font-size:10px;padding:5px 10px;border-radius:999px;cursor:pointer;
+    border:1px solid transparent;background:transparent;color:var(--text-dim);font-weight:700;
+  }
+  .range-btn:hover{color:var(--text)}
+  .range-btn.active{color:#071018;background:#e6f0ff;border-color:#c9ddff;box-shadow:0 2px 8px rgba(120,160,255,.2)}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+  .switch{position:relative;width:44px;height:24px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);cursor:pointer;flex:none;transition:.15s}
+  .switch .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--text-dim);transition:.15s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .switch.on{background:rgba(46,230,167,.14);border-color:rgba(46,230,167,.3)}
+  .switch.on .knob{left:22px;background:var(--green)}
+  .switch.small{width:36px;height:20px}
+  .switch.small .knob{width:14px;height:14px}
+  .switch.small.on .knob{left:18px}
+
+  .reward-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #121d2a;font-family:var(--mono);font-size:12px}
+  .reward-row input{width:86px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);font-family:var(--mono);padding:6px 8px;border-radius:8px;text-align:right;}
+  .model-badge{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);font-weight:700}
+  .model-badge.production{color:var(--green);border-color:rgba(46,230,167,.25);background:rgba(46,230,167,.08)}
+  .model-badge.candidate{color:var(--amber);border-color:rgba(255,176,32,.25);background:rgba(255,176,32,.08)}
+  .model-badge.rejected{color:var(--red);border-color:rgba(255,93,107,.25);background:rgba(255,93,107,.08)}
+  .model-badge.archived{color:var(--text-dim)}
+  .ticker{font-family:var(--mono);font-size:11px;color:var(--text-dim);padding:7px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ticker b{color:var(--text)}
+  .footnote{font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-top:10px;line-height:1.6}
+  details.guide-item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:8px;overflow:hidden}
+  details.guide-item summary{font-family:var(--mono);font-size:13px;padding:12px 16px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;color:var(--text);font-weight:600}
+  details.guide-item summary::-webkit-details-marker{display:none}
+  details.guide-item summary::before{content:"›";color:var(--amber);font-size:16px;transition:transform .15s;display:inline-block}
+  details.guide-item[open] summary::before{transform:rotate(90deg)}
+  details.guide-item .g-body{padding:0 16px 16px;color:var(--text-dim);font-size:13px;line-height:1.75}
+  details.guide-item .g-body b{color:var(--text)}
+  details.guide-item .g-body code{background:var(--panel-2);border:1px solid var(--line);padding:1px 5px;border-radius:6px;color:var(--amber);font-family:var(--mono)}
+  .guide-section-title{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);margin:20px 0 10px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--text-dim)}
+  .legend .sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:middle}
+  .kpi-up{color:var(--green)} .kpi-down{color:var(--red)}
+</style>
+</head>
+<body>
+
+<div id="offline">
+  <div class="scan"></div>
+  <div class="glyph">// AI DISCONNECTED</div>
+  <h1>NO LIVE V28 CONNECTION</h1>
+  <p id="offline-reason">Waiting for the backend to confirm a connection to your Ai-Trader repo, frozen model, and real market data. Nothing is simulated — no data will display until the real system is reachable.</p>
+  <p>Set <code>AI_TRADER_REPO</code> and run <code>./run.sh</code>. See <code>ARCH_SETUP.md</code>.</p>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">V28</div>
+      <div class="brand-text"><b>PAPER TERMINAL</b><small>AUTO · REAL DATA · FROZEN V28</small></div>
+    </div>
+    <div id="conn-pill" class="pill"><span class="dot"></span><span>checking…</span></div>
+    <div id="market-pill" class="pill"><span class="dot"></span><span>market</span></div>
+    <div id="mode-pill" class="pill"><span class="dot"></span><span>mode</span></div>
+    <div id="day-pill" class="pill" style="display:none"><span class="dot"></span><span>day trading off</span></div>
+    <div class="tabs">
+      <div class="tab active" data-view="home">Overview</div>
+      <div class="tab" data-view="trading">Trading</div>
+      <div class="tab" data-view="day">Day Trading</div>
+      <div class="tab" data-view="daily">Daily Analytics</div>
+      <div class="tab" data-view="lab">AI Lab</div>
+      <div class="tab" data-view="guide">Guide</div>
+    </div>
+    <div class="spacer"></div>
+    <div id="live-quote" class="live-quote" style="display:none"><span style="color:var(--text-dim)">SPY</span> <strong id="live-quote-price">—</strong> <span id="live-quote-change" class="up">—</span></div>
+    <div class="et-clock" id="et-clock">--:--:-- ET</div>
+    <div class="auto-wrap" title="Auto-update runs the real daily pipeline by itself after each market close. Off by default.">
+      <b>AUTO</b>
+      <div class="switch small" id="auto-switch"><div class="knob"></div></div>
+    </div>
+    <button class="action" id="run-now-btn" title="Run the real pipeline right now (real yfinance data)">Run Now</button>
+  </header>
+
+  <div class="ticker" id="ticker">
+    <span id="ticker-champion">Champion: —</span>
+    <span style="opacity:.35">·</span>
+    <span id="ticker-training">Training: —</span>
+    <span style="opacity:.35">·</span>
+    <span id="ticker-data">Data: real yfinance · checking…</span>
+    <span style="flex:1"></span>
+    <span id="last-updated" style="color:var(--text-faint)">Updated —</span>
+    <span id="ticker-next" style="color:var(--amber)">Next auto-run after 16:15 ET</span>
+  </div>
+
+  <main>
+    <!-- ===================== HOME / OVERVIEW ===================== -->
+    <section class="view active" id="view-home">
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-main">
+          <div class="hero-kicker">LIVE EQUITY · AUTO-UPDATING</div>
+          <div class="hero-row">
+            <div class="hero-equity" id="hero-equity">—</div>
+            <div class="hero-badge up" id="hero-return-badge" style="display:none">—</div>
+            <div class="pill" id="hero-position">FLAT</div>
+          </div>
+          <div class="hero-meta">
+            <span id="hero-asof">as of —</span>
+            <span id="hero-nextrun" style="color:var(--amber)">Auto-run today after 16:15 ET</span>
+            <span id="hero-spark-label" style="color:var(--text-faint)">90d spark</span>
+          </div>
+          <svg class="hero-spark" id="hero-spark" viewBox="0 0 260 54" preserveAspectRatio="none"></svg>
+          <div id="home-daily-card" style="margin-top:12px;font-family:var(--mono);font-size:12px;line-height:1.7;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 12px">Loading today…</div>
+        </div>
+        <div class="hero-side">
+          <div class="mini-stat">
+            <div class="label" style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--text-dim);text-transform:uppercase;font-weight:700">Latest AI Decision</div>
+            <div id="h-latest-decision" style="font-family:var(--mono);font-size:12px;line-height:1.9;margin-top:6px">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="label" style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--text-dim);text-transform:uppercase;font-weight:700">AI Improvement</div>
+            <div class="three-col" style="margin-top:8px;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <div><div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">Champion</div><div class="value small" id="h-champion" style="font-family:var(--mono);font-size:14px;font-weight:700">—</div><div class="sub" id="h-champion-frozen" style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">—</div></div>
+              <div><div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">Cycles</div><div class="value small" id="h-cycles" style="font-family:var(--mono);font-size:14px;font-weight:700">—</div><div class="sub" id="h-promotions" style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">—</div></div>
+              <div><div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">Sharpe*</div><div class="value small" id="h-sharpe" style="font-family:var(--mono);font-size:14px;font-weight:700">—</div><div class="sub" id="h-sharpe-vs" style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">vs —</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card"><div class="label">Equity</div><div class="value" id="h-equity">—</div><div class="sub" id="h-start">start —</div></div>
+        <div class="card"><div class="label">Return</div><div class="value" id="h-return">—</div><div class="sub">vs starting capital</div></div>
+        <div class="card"><div class="label">Drawdown</div><div class="value" id="h-dd">—</div><div class="sub">max</div></div>
+        <div class="card"><div class="label">Win Rate</div><div class="value" id="h-winrate">—</div><div class="sub" id="h-trades">— trades</div></div>
+        <div class="card"><div class="label">Time in Market</div><div class="value" id="h-tim">—</div><div class="sub" id="h-lastdate">as of —</div></div>
+        <div class="card"><div class="label">Position</div><div class="value" id="h-position">—</div><div class="sub">today</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Recent Scheduler Activity <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· auto-runs when market closes, no click needed</span></h3></div>
+        <div class="body" style="padding:0">
+          <table><thead><tr><th>Event</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody id="h-activity-body"></tbody></table>
+        </div>
+      </div>
+
+      <div class="panel" style="border-color:rgba(61,168,255,.18)">
+        <div class="head" style="background:linear-gradient(180deg, rgba(61,168,255,.08), transparent)"><h3>Signal History — Every Update <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· whether AI bought, sold or held</span></h3><span class="pill info"><span class="dot"></span>LIVE</span></div>
+        <div class="body" style="padding:0;overflow:auto">
+          <table><thead><tr><th>Date</th><th>Signal</th><th>AI Action</th><th>Position</th><th>Close</th><th>Day %</th><th>Equity</th><th>Verdict</th></tr></thead>
+          <tbody id="signal-history-body"></tbody></table>
+        </div>
+        <div class="footnote" style="padding:8px 14px"><span class="signal buy">BOUGHT</span> entered LONG · <span class="signal sell">SOLD</span> exited to FLAT · <span class="signal hold-long">HELD LONG</span> / <span class="signal hold-flat">HELD FLAT</span> stayed flat — every trading day at close, real SPY price, auto-updated.</div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Recent Trades <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· real closing trades only</span></h3></div>
+        <div class="body" style="padding:0">
+          <table><thead><tr><th>Date</th><th>Side</th><th>Price</th><th>Realized P&L</th><th>AI Call</th></tr></thead>
+          <tbody id="h-trades-body"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TRADING ===================== -->
+    <section class="view" id="view-trading">
+      <div class="panel" style="border-color:rgba(255,176,32,.22)">
+        <div class="head" style="background:linear-gradient(180deg, rgba(255,176,32,.08), transparent)">
+          <h3 style="color:var(--amber)">Today · Live</h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span id="trading-daily-pill" class="pill"><span class="dot"></span><span id="trading-daily-date">—</span></span>
+            <span class="pill" style="cursor:pointer" onclick="document.querySelector('[data-view=daily]').click()">Full Daily →</span>
+          </div>
+        </div>
+        <div class="body" id="trading-daily-card" style="font-family:var(--mono);font-size:12px;line-height:1.8">Loading…</div>
+        <div class="body" style="padding-top:0">
+          <div class="grid" style="margin:0" id="trading-daily-grid"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card"><div class="label">Equity</div><div class="value" id="pt-equity">—</div><div class="sub" id="pt-start">start —</div></div>
+        <div class="card"><div class="label">Return</div><div class="value" id="pt-return">—</div><div class="sub">vs starting</div></div>
+        <div class="card"><div class="label">Position</div><div class="value" id="pt-position">—</div><div class="sub" id="pt-lastdate">as of —</div></div>
+        <div class="card"><div class="label">Drawdown</div><div class="value" id="pt-dd">—</div><div class="sub">max</div></div>
+        <div class="card"><div class="label">Win Rate</div><div class="value" id="pt-winrate">—</div><div class="sub" id="pt-trades">—</div></div>
+        <div class="card"><div class="label">Time in Market</div><div class="value" id="pt-tim">—</div><div class="sub">days long / total</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Equity vs SPY <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· real close-to-close</span></h3>
+          <div class="tabs" id="chart-mode-tabs" style="margin-left:0">
+            <div class="tab active" data-mode="line">Line</div>
+            <div class="tab" data-mode="candle">Candle</div>
+          </div>
+        </div>
+        <div class="body">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <div class="range-btns" id="range-btns">
+              <div class="range-btn" data-range="1M">1M</div>
+              <div class="range-btn" data-range="3M">3M</div>
+              <div class="range-btn" data-range="6M">6M</div>
+              <div class="range-btn" data-range="YTD">YTD</div>
+              <div class="range-btn" data-range="1Y">1Y</div>
+              <div class="range-btn active" data-range="ALL">ALL</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="footnote" style="margin:0" id="zoom-hint">scroll to zoom · drag to pan</span>
+              <button class="action small" id="reset-zoom-btn" style="display:none">Reset</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-wrap" style="position:relative">
+            <svg class="chart" id="equity-chart" viewBox="0 0 800 380" preserveAspectRatio="none"></svg>
+            <div class="tip" id="chart-tip"></div>
+            <div class="x-labels" id="x-labels"><span></span><span></span><span></span></div>
+          </div>
+          <div class="legend" style="margin-top:8px">
+            <span><span class="sw" style="background:#2ee6a7;border:1px solid rgba(46,230,167,.4)"></span>BOUGHT (entered LONG)</span>
+            <span><span class="sw" style="background:#ff5d6b;border:1px solid rgba(255,93,107,.5)"></span>SOLD (exited to FLAT)</span>
+            <span><span class="sw" style="background:#3da8ff;opacity:.7"></span>HELD</span>
+            <span style="margin-left:8px;color:var(--text-faint)">▲/▼ markers on candles = trade days</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Trades <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· net of 0.05% cost</span></h3></div>
+        <div class="body" style="padding:0">
+          <table><thead><tr><th>Date</th><th>Side</th><th>Price</th><th>Size</th><th>Notional</th><th>Realized P&L</th><th>Cost</th><th>AI Call</th></tr></thead>
+          <tbody id="trades-body"></tbody></table>
+        </div>
+        <div class="footnote" style="padding:10px 14px">GOOD / BAD judged on closing trades only (realized P&amp;L). Opening trades are OPEN until the matching close.</div>
+      </div>
+    </section>
+
+    <!-- ===================== DAY TRADING (INTRADAY 5m) ===================== -->
+    <section class="view" id="view-day">
+      <div class="panel" style="border-color:rgba(46,230,167,.22)">
+        <div class="head" style="background:linear-gradient(180deg, rgba(46,230,167,.08), transparent)">
+          <h3>Day Trading · Intraday 5m <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· BOUGHT / SOLD / HELD every 5m bar, flat at close · $10 start</span></h3>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span id="day-status-pill" class="pill"><span class="dot"></span><span>offline</span></span>
+            <span id="day-training-pill" class="pill" title="Day model training on 5m bars, $10 start"><span class="dot"></span><span>idle</span></span>
+            <div class="auto-wrap" title="When ON and market is open, AI updates every ~5m intraday (real SPY 5m bars) — $10 paper."><b>DAY</b><div class="switch small" id="day-switch"><div class="knob"></div></div></div>
+            <button class="action small" id="day-run-now">Run Now</button>
+            <button class="action small" id="day-train-now-btn" title="Train day model more — 5m intraday, $10 start, flat at close">Train More</button>
+          </div>
+        </div>
+        <div class="body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+            <span class="pill" style="background:rgba(46,230,167,.08);border-color:rgba(46,230,167,.2);color:var(--green)">REAL 5m bars · SPY/QQQ/IWM/DIA/VIX · flat overnight</span>
+            <span id="day-live-price" class="pill">SPY —</span>
+          </div>
+          <div class="grid" id="day-kpi-grid">
+            <div class="card"><div class="label">Intraday Equity</div><div class="value" id="day-equity">—</div><div class="sub" id="day-equity-sub">starting $10k</div></div>
+            <div class="card"><div class="label">Today's Signal</div><div class="value small" id="day-signal">—</div><div class="sub" id="day-signal-sub">at last 5m bar</div></div>
+            <div class="card"><div class="label">Position</div><div class="value small" id="day-position">—</div><div class="sub" id="day-position-sub">—</div></div>
+            <div class="card"><div class="label">Day Return</div><div class="value small" id="day-return">—</div><div class="sub" id="day-return-sub">intraday</div></div>
+          </div>
+          <div class="footnote">Day trading reuses the daily AI's LONG/FLAT decision but executes intraday: every 5m bar is tagged <span class="signal buy">BOUGHT</span> <span class="signal sell">SOLD</span> <span class="signal hold-long">HELD LONG</span> <span class="signal hold-flat">HELD FLAT</span>. Paper only — position forced flat at 16:00, no overnight hold.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Intraday Chart · Today (5m candles + equity)</h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <div class="range-btns" id="day-range-btns">
+              <div class="range-btn active" data-range="today">TODAY</div>
+              <div class="range-btn" data-range="5d">5D</div>
+            </div>
+          </div>
+        </div>
+        <div class="body">
+          <div class="chart-wrap" style="position:relative">
+            <svg class="chart" id="day-chart" viewBox="0 0 800 380" preserveAspectRatio="none"></svg>
+            <div class="tip" id="day-tip"></div>
+            <div class="x-labels" id="day-x-labels"><span></span><span></span><span></span></div>
+          </div>
+          <div class="legend" style="margin-top:8px">
+            <span><span class="sw" style="background:#2ee6a7"></span>BOUGHT</span>
+            <span><span class="sw" style="background:#ff5d6b"></span>SOLD</span>
+            <span><span class="sw" style="background:#3da8ff;opacity:.7"></span>HELD</span>
+            <span style="color:var(--text-faint)">· equity gold line, 5m candles real SPY</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Every 5m Update · Signal History <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· whether AI bought, sold or held each bar</span></h3><span class="pill info"><span class="dot"></span>LIVE 5m</span></div>
+        <div class="body" style="padding:0;overflow:auto;max-height:420px">
+          <table><thead><tr><th>Time (ET)</th><th>Signal</th><th>Price</th><th>Equity</th><th>5m %</th></tr></thead>
+          <tbody id="day-history-body"></tbody></table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Day Trades <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· intraday executions only</span></h3></div>
+        <div class="body" style="padding:0">
+          <table><thead><tr><th>Datetime (ET)</th><th>Side</th><th>Price</th><th>Cost</th></tr></thead>
+          <tbody id="day-trades-body"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DAILY ANALYTICS ===================== -->
+    <section class="view" id="view-daily">
+      <div class="panel">
+        <div class="head">
+          <h3>Current Day · Live Market</h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span id="daily-today-pill" class="pill"><span class="dot"></span><span id="daily-today-date">—</span></span>
+            <span id="daily-market-pill" class="pill"><span class="dot"></span><span id="daily-market-status">—</span></span>
+            <button class="action small" id="daily-refresh-btn">Refresh</button>
+          </div>
+        </div>
+        <div class="body">
+          <div id="daily-today-card" style="font-family:var(--mono);font-size:12px;line-height:1.8"><div style="color:var(--text-dim)">Loading today…</div></div>
+          <div class="grid" style="margin-top:12px" id="daily-today-grid"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" id="daily-today-badges"></div>
+          <div class="footnote">Every value is real paper trading — from <code>v28_paper_equity.csv</code> + <code>v28_paper_log.csv</code> + <code>SPY.csv</code> at the last processed close. The AI makes one decision per trading day after close (LONG/FLAT). Today's forward verdict is PENDING until tomorrow's close.</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="head"><h3>Next-Day Forward Bet</h3><span class="pill info"><span class="dot"></span>TOMORROW</span></div>
+          <div class="body" id="daily-forward-card" style="font-family:var(--mono);font-size:12px;line-height:1.9">—</div>
+          <div class="footnote" style="padding:10px 14px">LONG expects SPY up tomorrow (after costs), FLAT expects to avoid loss. Verdict updates at next close.</div>
+        </div>
+        <div class="panel">
+          <div class="head"><h3>Window Summary</h3></div>
+          <div class="body" id="daily-summary-card" style="font-family:var(--mono);font-size:12px;line-height:1.9">—</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="head">
+          <h3>Trailing Daily Analytics</h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <div class="range-btns" id="daily-range-btns">
+              <div class="range-btn active" data-days="1">TODAY</div>
+              <div class="range-btn" data-days="7">7D</div>
+              <div class="range-btn" data-days="14">14D</div>
+              <div class="range-btn" data-days="30">30D</div>
+            </div>
+          </div>
+        </div>
+        <div class="body" style="padding:0;overflow:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>AI Action</th>
+                <th>Pos</th>
+                <th>Market Close</th>
+                <th>Market Day %</th>
+                <th>Strategy Day %</th>
+                <th>Alpha %</th>
+                <th>Equity</th>
+                <th>Cum %</th>
+                <th>vs SPY %</th>
+                <th>Verdict*</th>
+                <th>Trade</th>
+              </tr>
+            </thead>
+            <tbody id="daily-table-body"></tbody>
+          </table>
+        </div>
+        <div class="footnote" style="padding:10px 14px">*Verdict judges yesterday's position by today's market move: LONG+up=GOOD, FLAT+sharp down=GOOD. Today's forward is PENDING until tomorrow.</div>
+      </div>
+    </section>
+
+    <!-- ===================== AI LAB ===================== -->
+    <section class="view" id="view-lab">
+      <div class="panel">
+        <div class="head">
+          <h3>Training · Real Market Data</h3>
+          <span id="lab-data-badge" class="pill info" style="display:none"><span class="dot"></span><span>real data</span></span>
+        </div>
+        <div class="body" style="padding-top:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+            <span class="pill" style="background:rgba(46,230,167,.08);border-color:rgba(46,230,167,.2);color:var(--green)">REAL yfinance · SPY/QQQ/IWM/DIA/VIX daily bars</span>
+            <span id="lab-data-detail" class="pill" style="max-width:100%;overflow:hidden;text-overflow:ellipsis">loading dataset…</span>
+            <span id="lab-env-badge" class="pill"><span class="dot"></span><span>env: —</span></span>
+          </div>
+          <div class="footnote" style="margin:0">Training uses only the real historical feature file <code>data/market_features_v14.csv</code> (2015 → 2023-12-29). No synthetic data. With auto-update and closed-market training both on, the challenger trains overnight while the market is closed and stops queuing at the open.</div>
+        </div>
+        <div class="head" style="border-top:1px solid var(--line)"><h3>Closed-Market Training</h3><span id="cmt-indicator" class="pill"><span class="dot"></span><span>—</span></span></div>
+        <div class="body">
+          <div class="toggle-row">
+            <div>
+              <div style="font-family:var(--mono);font-size:13px;font-weight:600">Train the challenger while market is closed</div>
+              <div class="footnote" style="margin-top:2px" id="cmt-detail">—</div>
+            </div>
+            <div class="switch" id="cmt-switch"><div class="knob"></div></div>
+          </div>
+          <div class="footnote">Separate from Auto. Off = overnight loop idle — no new challenger cycles queued while market closed — but real daily inference still auto-runs after close.</div>
+        </div>
+        <div class="head" style="border-top:1px solid var(--line)"><h3>Training Activity <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· real cycles, auto-queued when closed</span></h3></div>
+        <div class="body">
+          <svg class="timeline" id="training-timeline" viewBox="0 0 800 96" preserveAspectRatio="none"></svg>
+          <div class="legend" style="margin-top:8px">
+            <span><span class="sw" style="background:#3da8ff"></span>closed-market</span>
+            <span><span class="sw" style="background:#ffb020"></span>manual / market-open</span>
+            <span><span class="sw" style="background:#2ee6a7"></span>promoted</span>
+            <span><span class="sw" style="background:#ff5d6b"></span>error</span>
+          </div>
+        </div>
+        <div class="head" style="border-top:1px solid var(--line)">
+          <h3>Live Training Progress</h3>
+          <span id="progress-live-pill" class="pill"><span class="dot"></span><span>idle</span></span>
+        </div>
+        <div class="body">
+          <div id="training-live-stats" style="display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-bottom:8px">
+            <span id="live-pct">—</span>
+            <span id="live-elapsed">—</span>
+            <span id="live-eta">—</span>
+            <span id="live-fps">—</span>
+            <span id="live-reward">—</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:8px">
+            <span class="footnote" style="margin:0">scroll to zoom · drag to pan</span>
+            <button class="action small" id="progress-reset-zoom-btn" style="display:none">Reset</button>
+          </div>
+          <div class="chart-wrap" style="position:relative">
+            <svg class="chart" id="training-progress-chart" viewBox="0 0 800 280" preserveAspectRatio="none"></svg>
+            <div class="tip" id="progress-tip"></div>
+          </div>
+          <div class="footnote" style="margin-top:8px">Mean episode reward from the PPO rollout buffer, every 1,000 steps — real optimizer output, not a placeholder.</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="head"><h3>Model Registry <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· 5 per page</span></h3><span id="training-status" class="pill"><span class="dot"></span>idle</span></div>
+          <div id="training-error-banner" style="display:none;margin:10px 14px;padding:10px 12px;border:1px solid rgba(255,93,107,.25);background:rgba(255,93,107,.08);border-radius:8px;color:#ff9aa5;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all"></div>
+          <div class="body" style="padding:0">
+            <table><thead><tr><th>Version</th><th>Status</th><th>Parent</th><th>Sharpe*</th><th>Win-rate*</th><th>Notes</th></tr></thead>
+            <tbody id="models-body"></tbody></table>
+          </div>
+          <div class="foot" id="models-pagination" style="justify-content:center;gap:8px">
+            <button class="action small" id="models-prev-btn">‹ Prev</button>
+            <span class="footnote" style="margin:0" id="models-page-info">—</span>
+            <button class="action small" id="models-next-btn">Next ›</button>
+          </div>
+          <div class="footnote" style="padding:10px 14px">*Frozen model's numbers are real paper performance. Candidate numbers are held-out 2022–2023 backtests with fresh PPO seed — not simulated. Training auto-runs after each close; extra cycles queue overnight.</div>
+        </div>
+        <div class="panel">
+          <div class="head"><h3>Reward / Point System</h3></div>
+          <div class="body" id="reward-form"></div>
+          <div class="body" style="padding-top:0"><button class="action primary" id="save-reward-btn">Save Reward Config</button></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Experience Dataset <span style="color:var(--text-faint);font-weight:400;text-transform:none;letter-spacing:0">· real logged outcomes, auto-rebuilt</span></h3></div>
+        <div class="body" style="padding:0">
+          <table><thead><tr><th>Date</th><th>Action</th><th>Position</th><th>Price</th><th>Equity</th><th>Reward</th></tr></thead>
+          <tbody id="experience-body"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== GUIDE ===================== -->
+    <section class="view" id="view-guide">
+      <div class="panel">
+        <div class="head"><h3>How this platform works</h3><span class="pill info"><span class="dot"></span>auto-update OFF by default</span></div>
+        <div class="body">
+
+          <div class="guide-section-title">Auto-update — off until you switch it on</div>
+          <details class="guide-item" open>
+            <summary>Do I have to click "Run Today" every day?</summary>
+            <div class="g-body">
+              <b>Not if you switch on AUTO.</b> <b>Auto-update is OFF by default.</b> Once on, the platform watches the real NYSE calendar and, once each trading day has closed (after <code>16:15 ET</code> when yfinance has posted the final bar), it automatically runs the full real pipeline: <code>multi_data_loader.py → features_live_v24.py → safety gate → v28_paper_runner.py → report</code> — once per trading day, on real data, with no click needed. The ticker at the top shows <b>Next auto-run after 16:15 ET</b> and the hero says the same. <code>Run Now</code> is only an optional “run immediately” override — it still uses real yfinance data.<br><br>
+              The <b>AUTO</b> switch in the header is the master toggle. While it is off, the platform waits and only shows the results it already has. The live <b>SPY</b> chip in the header shows the real intraday price while the market is open (cached 60s, straight from yfinance) so you can see the site is live without waiting for the close.
+            </div>
+          </details>
+          <details class="guide-item">
+            <summary>How do I know the site is auto-updating?</summary>
+            <div class="g-body">
+              The header shows a rolling <b>ET clock</b>, the <b>SPY live quote</b> ticks while the market is open, and the ticker says <b>Updated HH:MM:SS</b> — the frontend polls <code>/api/status</code> every ~10s and refreshes equity, trades and daily analytics without a reload. Scheduler activity at the bottom of Overview logs each auto-run. Leave the tab open — it stays fresh.
+            </div>
+          </details>
+
+          <div class="guide-section-title">Real market data — always</div>
+          <details class="guide-item" open>
+            <summary>Is the AI training on real market data?</summary>
+            <div class="g-body">
+              <b>Yes — 100% real.</b> The challenger trains on <code>data/market_features_v14.csv</code> — <b>2,719 real daily bars</b> built from yfinance (SPY/QQQ/IWM/DIA/VIX, 2015 → 2023-12-29). The AI Lab header shows a live badge: <b>REAL yfinance · rows · dates · env (5-action V29)</b> straight from <code>/api/status → training_data</code>. No synthetic data exists in the training path. Market hours and closes are real NYSE (with <code>pandas_market_calendars</code> when installed), and the live SPY quote is <code>yf.Ticker("SPY").fast_info</code> — also real.
+            </div>
+          </details>
+
+          <div class="guide-section-title">The basics</div>
+          <details class="guide-item">
+            <summary>What is this platform, exactly?</summary>
+            <div class="g-body">
+              A control layer around your real V28 paper-trading system (<code>github.com/JanikDhadwar/Ai-Trader</code>). It runs your actual scripts, reads your actual data files, and never fabricates numbers. <b>Paper trading only</b> — real market data, simulated money, no brokerage connection, no real orders ever placed.
+            </div>
+          </details>
+          <details class="guide-item">
+            <summary>What does "AI DISCONNECTED" mean?</summary>
+            <div class="g-body">
+              The platform refuses to show any data unless it can verify three things: your Ai-Trader repo is at <code>AI_TRADER_REPO</code>, the frozen model file's SHA-256 matches exactly, and real market data (<code>SPY.csv</code>) exists. If any check fails you get a hard block screen instead of fake numbers.
+            </div>
+          </details>
+
+          <div class="guide-section-title">The frozen model</div>
+          <details class="guide-item">
+            <summary>What is the "frozen" V28 model?</summary>
+            <div class="g-body">
+              The original trained model (<code>v28_seed_202_FROZEN.zip</code>), trained once on <b>2015-01-01 → 2023-12-29</b> and never touched again. The platform never opens it for writing, never retrains it, and never moves it. It stays the default champion until a challenger is promoted past it.
+            </div>
+          </details>
+
+          <div class="guide-section-title">Paper trading loop</div>
+          <details class="guide-item">
+            <summary>What's the difference between Overview and Trading?</summary>
+            <div class="g-body">
+              <b>Overview</b> is the at-a-glance dashboard — hero equity + 90d spark + today's live strip + KPIs + activity + recent trades. <b>Trading</b> is where the interactive equity-vs-SPY chart lives (line/candle, 1M/3M/6M/YTD/1Y/ALL, scroll-to-zoom, drag-to-pan).
+            </div>
+          </details>
+          <details class="guide-item">
+            <summary>How do I use the chart's zoom?</summary>
+            <div class="g-body">
+              Use the <b>1M … ALL</b> pills to jump windows. Scroll on the chart to zoom in/out around the cursor; click-and-drag to pan the zoomed window. Click <b>Reset</b> to go back. Hover to see a tooltip with date, equity and SPY at that point.
+            </div>
+          </details>
+
+          <div class="guide-section-title">Closed-market training</div>
+          <details class="guide-item">
+            <summary>What is "closed-market training"?</summary>
+            <div class="g-body">
+              While the market is closed (nights/weekends/holidays), if Auto and this switch are both on (both are off by default), the platform keeps a challenger training in the background — as soon as one 500k-step cycle finishes, it queues the next, back-to-back, all night on real historical data. This uses idle time to improve the challenger. At the open it auto-switches to live data and stops queuing (a cycle in flight finishes, but isn't replaced). The mode pill in the header always shows what it's doing now.
+            </div>
+          </details>
+          <details class="guide-item">
+            <summary>What does the AI Lab's Training Activity graph show?</summary>
+            <div class="g-body">
+              A real timeline of every training cycle actually run: each bar is one cycle from start to end (or now if still running), colored by trigger and outcome. Gaps are genuine idle time — market was open or Auto was off.
+            </div>
+          </details>
+
+          <div class="guide-section-title">Champion / challenger</div>
+          <details class="guide-item">
+            <summary>When does a candidate get promoted?</summary>
+            <div class="g-body">
+              Automatically, only if it passes safety checks: rejected if win-rate &gt;85% (likely overfit) or &lt;60%, or Sharpe &lt; 98% of champion's real Sharpe, or &lt;95%/80% of the previously promoted Sharpe/win-rate. Otherwise promoted — the champion pointer switches, the frozen <code>.zip</code> is never modified.
+            </div>
+          </details>
+
+          <div class="guide-section-title">Daily Analytics</div>
+          <details class="guide-item" open>
+            <summary>How do I test tomorrow?</summary>
+            <div class="g-body">
+              Open <b>Daily Analytics</b>. The top card is <b>Current Day — Live</b>: today's AI decision (LONG/FLAT), today's SPY close, day moves, alpha, equity, win-rate. Today's forward verdict is always <b>PENDING</b> — the AI's LONG/FLAT at today's close bets on tomorrow's SPY. Come back after tomorrow's close — yesterday's PENDING resolves to <b>GOOD/BAD</b> and the trailing table audits every day.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const API = "";
+let currentView = "home";
+let chartMode = "line";
+let fullEquity = [], fullBench = [];
+let timeRange = "ALL";
+let zoomRange = null;
+let progressZoomRange = null;
+let lastProgressLen = -1;
+let lastStatus = null;
+
+document.querySelectorAll("#chart-mode-tabs .tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll("#chart-mode-tabs .tab").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  chartMode = t.dataset.mode;
+  renderChart();
+}));
+
+document.querySelectorAll("header .tabs > .tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll("header .tabs > .tab").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  currentView = t.dataset.view;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + currentView).classList.add("active");
+  if (currentView === "trading") renderChart();
+  if (currentView === "day") loadDayTrading();
+  if (currentView === "lab") poll();
+}));
+
+document.querySelectorAll("#range-btns .range-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#range-btns .range-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  timeRange = b.dataset.range;
+  zoomRange = null;
+  document.getElementById("reset-zoom-btn").style.display = "none";
+  renderChart();
+}));
+document.getElementById("reset-zoom-btn").addEventListener("click", () => {
+  zoomRange = null;
+  document.getElementById("reset-zoom-btn").style.display = "none";
+  renderChart();
+});
+
+async function api(path, opts) {
+  const res = await fetch(API + path, opts);
+  if (res.status === 503) { const e = new Error("disconnected"); e.disconnected = true; throw e; }
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+function fmt(n, d=2) { return (n === null || n === undefined || isNaN(n)) ? "—" : Number(n).toFixed(d); }
+function fmtCompact(n){ if(n===null||n===undefined||isNaN(n)) return "—"; const a=Math.abs(n); if(a>=1e6) return (n/1e6).toFixed(2)+"M"; if(a>=1e3) return (n/1e3).toFixed(1)+"k"; return Number(n).toFixed(2); }
+function fmtPct(n, d=2) { return (n === null || n === undefined || isNaN(n)) ? "—" : (Number(n)*100).toFixed(d) + "%"; }
+
+const etFmt = new Intl.DateTimeFormat("en-GB", {timeZone:"America/New_York", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false});
+function tickClock(){ const el=document.getElementById("et-clock"); if(el) el.textContent = etFmt.format(new Date())+" ET"; }
+setInterval(tickClock, 1000); tickClock();
+
+async function loadLiveQuote(){
+  try{
+    const q = await api("/api/live-quote");
+    const wrap = document.getElementById("live-quote");
+    if(!q.available){ wrap.style.display="none"; return; }
+    wrap.style.display="flex";
+    document.getElementById("live-quote-price").textContent = "$"+fmt(q.price,2);
+    const chg = document.getElementById("live-quote-change");
+    const up = (q.change_pct||0) >= 0;
+    chg.textContent = (up?"▲ ":"▼ ")+fmt(Math.abs(q.change_pct||0),2)+"%";
+    chg.className = up ? "up" : "down";
+  }catch(e){}
+}
+
+function renderHeroSpark(){
+  const svg=document.getElementById("hero-spark");
+  if(!svg) return;
+  const data = fullEquity.slice(-90).map(e=>e.current_equity);
+  if(data.length<2){ svg.innerHTML=""; return; }
+  const W=260, H=54, p=4;
+  const min=Math.min(...data), max=Math.max(...data), rng=(max-min)||1;
+  const pts=data.map((v,i)=>[p+i*(W-2*p)/(data.length-1), H-p-((v-min)/rng)*(H-2*p)]);
+  const d=pts.map((pt,i)=>(i?"L":"M")+pt[0].toFixed(1)+" "+pt[1].toFixed(1)).join(" ");
+  const up=data[data.length-1]>=data[0], col=up?"#2ee6a7":"#ff5d6b";
+  svg.innerHTML=`<defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity=".28"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d} L ${pts[pts.length-1][0].toFixed(1)} ${H-p} L ${pts[0][0].toFixed(1)} ${H-p} Z" fill="url(#hg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+
+async function poll() {
+  let status;
+  try { status = await api("/api/status"); }
+  catch (e) { showOffline("Backend unreachable — is run.sh running?"); return; }
+
+  if (!status.connected) { showOffline(status.reason); return; }
+  showOnline();
+  lastStatus = status;
+
+  const connPill = document.getElementById("conn-pill");
+  connPill.className = "pill ok live"; connPill.querySelector("span:last-child").textContent = "AI connected · " + (status.champion_version || "V28-FROZEN");
+
+  const mkt = status.market;
+  const marketPill = document.getElementById("market-pill");
+  if (mkt.is_market_open) { marketPill.className = "pill ok live"; marketPill.querySelector("span:last-child").textContent = "market open"; }
+  else if (mkt.is_trading_day) { marketPill.className = "pill warn"; marketPill.querySelector("span:last-child").textContent = "market closed"; }
+  else { marketPill.className = "pill"; marketPill.querySelector("span:last-child").textContent = "weekend/holiday"; }
+
+  const modePill = document.getElementById("mode-pill");
+  const mode = status.mode || {};
+  const modeClass = {
+    live_market_data: "info",
+    closed_market_training: "warn",
+    closed_market_training_idle: "warn",
+    closed_market_training_off: "off",
+    disabled: "off",
+    day_trading: "ok",
+  }[mode.mode] || "off";
+  modePill.className = "pill " + modeClass;
+  modePill.querySelector("span:last-child").textContent = mode.label || "—";
+  modePill.title = mode.detail || "";
+
+  // Day pill (header)
+  const dayPill = document.getElementById("day-pill");
+  if(dayPill){
+    const dayOn = !!status.day_trading_enabled;
+    dayPill.style.display = dayOn ? "inline-flex" : "none";
+    if(dayOn){
+      dayPill.className = "pill " + (status.market.is_market_open ? "ok live" : "warn");
+      dayPill.querySelector("span:last-child").textContent = status.market.is_market_open ? "DAY TRADING LIVE" : "day trading on";
+    }
+  }
+
+  // Auto switch
+  const autoSw = document.getElementById("auto-switch");
+  const autoOn = !!status.auto_update_enabled;
+  autoSw.classList.toggle("on", autoOn);
+
+  // Ticker
+  document.getElementById("ticker-champion").innerHTML = `Champion: <b>${status.champion_version || "V28-FROZEN"}</b> ${status.champion_is_frozen ? "(frozen)" : ""}`;
+  const tr = status.training;
+  document.getElementById("ticker-training").textContent = tr.state==="training"
+    ? `Training ${tr.pct ? tr.pct.toFixed(1)+"%" : ""} · ${tr.detail || tr.state}`
+    : `Training: ${tr.state}`;
+  const td = status.training_data || {};
+  document.getElementById("ticker-data").textContent = td.rows ? `Real data: ${td.rows} rows · ${td.first_date} → ${td.last_date} · ${td.env || ""}` : "Data: real yfinance · checking…";
+  document.getElementById("last-updated").textContent = "Updated " + new Date().toLocaleTimeString();
+  const nextEl = document.getElementById("ticker-next");
+  const loopOn = !!(status.auto_update_enabled || status.paper_trading_enabled);
+  if(!loopOn) nextEl.textContent = "Auto-run off";
+  else if(mkt.is_trading_day && !mkt.is_past_daily_run_time) nextEl.textContent = `Next auto-run today after ${mkt.next_daily_run_after || "16:15 ET"}`;
+  else if(mkt.is_trading_day && mkt.is_past_daily_run_time) nextEl.textContent = "Auto-run pending / just ran";
+  else nextEl.textContent = "Next auto-run next trading day after close";
+  // hero next run
+  const heroNext = document.getElementById("hero-nextrun");
+  if(heroNext){
+    if(!loopOn) heroNext.textContent = "Auto-update OFF — switch on AUTO to run after each close";
+    else if(mkt.is_trading_day && !mkt.is_past_daily_run_time) heroNext.textContent = `Auto-run today after ${mkt.next_daily_run_after || "16:15 ET"} — no click needed`;
+    else if(tr.state==="training") heroNext.textContent = "Training overnight on real data — auto-switches to live at open";
+    else heroNext.textContent = "Auto-update ON — next run after next close";
+  }
+
+  // Lab badges
+  const labDetail = document.getElementById("lab-data-detail");
+  const labEnv = document.getElementById("lab-env-badge");
+  if(td.rows){
+    labDetail.textContent = `${td.rows} rows · ${td.first_date} → ${td.last_date} · ${td.train_window || ""}`;
+    const envSpan = labEnv.querySelector("span:last-child");
+    if(envSpan) envSpan.textContent = td.env || "—";
+    labEnv.className = "pill info";
+    document.getElementById("lab-data-badge").style.display="inline-flex";
+    document.getElementById("lab-data-badge").querySelector("span:last-child").textContent = `REAL DATA · ${td.rows} rows`;
+  }
+
+  const trainPill = document.getElementById("training-status");
+  const tstate = status.training.state;
+  trainPill.className = "pill " + (tstate === "training" ? "warn" : tstate === "error" ? "bad" : "");
+  trainPill.querySelector("span:last-child").textContent = tstate === "training" && status.training.detail ? status.training.detail.slice(0,64) : tstate;
+  trainPill.title = status.training.detail || "";
+  const errBanner = document.getElementById("training-error-banner");
+  if (tstate === "error" && status.training.detail) {
+    errBanner.style.display = "block";
+    errBanner.textContent = "Last training run failed:\n" + status.training.detail;
+  } else {
+    errBanner.style.display = "none";
+  }
+  if (currentView === "lab") renderTrainingProgress(status.training);
+
+  const cmtSwitch = document.getElementById("cmt-switch");
+  cmtSwitch.classList.toggle("on", !!status.closed_market_training_enabled);
+  const cmtIndicator = document.getElementById("cmt-indicator");
+  cmtIndicator.className = "pill " + modeClass;
+  cmtIndicator.querySelector("span:last-child").textContent = mode.label || "—";
+  document.getElementById("cmt-detail").textContent = mode.detail || "";
+
+  const lastEvt = (status.recent_scheduler_activity || []).slice(-1)[0];
+  // activity table
+  const activityBody = document.getElementById("h-activity-body");
+  const events = (status.recent_scheduler_activity || []).slice().reverse();
+  activityBody.innerHTML = events.length ? events.map(e => `
+    <tr>
+      <td>${e.type}</td>
+      <td class="${e.ok === false ? 'sell' : 'buy'}">${e.ok === false ? "FAILED" : "OK"}</td>
+      <td style="color:var(--text-dim)">${(e.reason || e.note || (e.steps ? e.steps.map(s => s[0] + (s[1] ? '' : '!')).join(', ') : '')) || "—"}</td>
+    </tr>`).join("") : `<tr><td colspan="3" style="color:var(--text-dim)">No scheduler activity yet.</td></tr>`;
+
+  await loadTrading();
+  await loadLab();
+  await loadDailyAnalytics();
+  await loadSessions();
+  loadLiveQuote();
+  await loadDayTrading();
+}
+
+function showOffline(reason) {
+  document.getElementById("offline").classList.add("active");
+  document.getElementById("app").style.display = "none";
+  if (reason) document.getElementById("offline-reason").textContent = reason;
+}
+function showOnline() {
+  document.getElementById("offline").classList.remove("active");
+  document.getElementById("app").style.display = "block";
+}
+
+async function loadTrading() {
+  let acct;
+  try {
+    acct = await api("/api/account");
+    for (const prefix of ["h", "pt"]) {
+      const set = (id, val, cls) => {
+        const el = document.getElementById(prefix + "-" + id);
+        if (!el) return;
+        el.textContent = val;
+        if (cls) el.className = "value " + cls;
+      };
+      set("equity", "$" + fmt(acct.current_equity, 2), acct.current_equity >= acct.starting_capital ? "up" : "down");
+      set("start", "start $" + fmt(acct.starting_capital, 2));
+      set("return", fmtPct(acct.cumulative_return), acct.cumulative_return >= 0 ? "up" : "down");
+      set("position", acct.position === 1 ? "LONG" : "FLAT");
+      set("lastdate", "as of " + (acct.last_processed_date || "—"));
+      set("dd", fmtPct(acct.maximum_drawdown));
+      set("winrate", fmtPct(acct.win_rate, 1));
+      set("trades", (acct.trade_count || 0) + " trades");
+      set("tim", fmtPct(acct.time_in_market, 1));
+    }
+    // hero
+    const heroEq = document.getElementById("hero-equity");
+    if(heroEq) heroEq.textContent = "$" + fmt(acct.current_equity, 2);
+    const heroBadge = document.getElementById("hero-return-badge");
+    if(heroBadge){
+      heroBadge.style.display="inline-block";
+      heroBadge.textContent = fmtPct(acct.cumulative_return);
+      heroBadge.className = "hero-badge " + (acct.cumulative_return >=0 ? "up":"down");
+    }
+    const heroPos = document.getElementById("hero-position");
+    if(heroPos){
+      heroPos.textContent = acct.position===1 ? "LONG" : "FLAT";
+      heroPos.className = "pill " + (acct.position===1 ? "ok":"");
+    }
+    const heroAsof = document.getElementById("hero-asof");
+    if(heroAsof) heroAsof.textContent = "as of " + (acct.last_processed_date || "—") + " · start $" + fmt(acct.starting_capital,2);
+    const decision = acct.last_action === 1 ? "LONG" : "FLAT";
+    const decisionHtml =
+      `Date: ${acct.last_processed_date || "—"}<br>Action: <span class="${acct.last_action===1?'buy':'flat'}">${decision}</span><br>Price: $${fmt(acct.last_market_price,2)}<br>Costs: $${fmt(acct.transaction_costs,4)}`;
+    document.getElementById("h-latest-decision").innerHTML = decisionHtml;
+  } catch (e) { if (e.disconnected) return poll(); }
+
+  try {
+    const trades = await api("/api/trades?limit=30");
+    const verdictLabel = { GOOD: "GOOD CALL", BAD: "BAD CALL", OPEN: "OPEN" };
+    const full = trades.slice().reverse();
+    document.getElementById("trades-body").innerHTML = full.map(t => `
+      <tr>
+        <td>${t.date}</td>
+        <td class="${t.side==='BUY'?'buy':'sell'}">${t.side}</td>
+        <td>$${fmt(t.price,2)}</td>
+        <td>${fmt(t.position_size,4)}</td>
+        <td>$${fmt(t.notional,2)}</td>
+        <td class="${t.realized_pnl>0?'buy':t.realized_pnl<0?'sell':'flat'}">$${fmt(t.realized_pnl,4)}</td>
+        <td>$${fmt(t.transaction_cost,4)}</td>
+        <td>${t.verdict ? `<span class="verdict ${t.verdict.toLowerCase()}">${verdictLabel[t.verdict] || t.verdict}</span>` : "—"}</td>
+      </tr>`).join("");
+    document.getElementById("h-trades-body").innerHTML = full.slice(0, 8).map(t => `
+      <tr>
+        <td>${t.date}</td>
+        <td class="${t.side==='BUY'?'buy':'sell'}">${t.side}</td>
+        <td>$${fmt(t.price,2)}</td>
+        <td class="${t.realized_pnl>0?'buy':t.realized_pnl<0?'sell':'flat'}">$${fmt(t.realized_pnl,4)}</td>
+        <td>${t.verdict ? `<span class="verdict ${t.verdict.toLowerCase()}">${verdictLabel[t.verdict] || t.verdict}</span>` : "—"}</td>
+      </tr>`).join("");
+  } catch (e) {}
+
+  try {
+    fullEquity = await api("/api/equity-curve?limit=5000");
+    fullBench = await api("/api/benchmark?limit=5000");
+    renderChart();
+    renderHeroSpark();
+  } catch (e) {}
+}
+
+function filterByRange(equity, bench) {
+  if (timeRange === "ALL" || !equity.length) return { equity, bench };
+  const lastDate = new Date(equity[equity.length - 1].date);
+  let start;
+  if (timeRange === "1M") { start = new Date(lastDate); start.setMonth(start.getMonth() - 1); }
+  else if (timeRange === "3M") { start = new Date(lastDate); start.setMonth(start.getMonth() - 3); }
+  else if (timeRange === "6M") { start = new Date(lastDate); start.setMonth(start.getMonth() - 6); }
+  else if (timeRange === "1Y") { start = new Date(lastDate); start.setFullYear(start.getFullYear() - 1); }
+  else if (timeRange === "YTD") { start = new Date(lastDate.getFullYear(), 0, 1); }
+  else { start = null; }
+  if (!start) return { equity, bench };
+  const fEq = equity.filter(e => new Date(e.date) >= start);
+  const fBn = bench.filter(b => new Date(b.Date) >= start);
+  return { equity: fEq.length ? fEq : equity, bench: fBn.length ? fBn : bench };
+}
+
+function getDisplayData() {
+  const { equity, bench } = filterByRange(fullEquity, fullBench);
+  if (!zoomRange) return { equity, bench };
+  const { startIdx, endIdx } = zoomRange;
+  return {
+    equity: equity.slice(startIdx, endIdx + 1),
+    bench: bench.slice(
+      Math.round(startIdx * bench.length / equity.length),
+      Math.round(endIdx * bench.length / equity.length) + 1
+    ),
+  };
+}
+
+function renderChart() {
+  const { equity, bench } = getDisplayData();
+  drawChart(equity, bench);
+}
+
+let dispEq=[], dispBn=[];
+let dailySignalsCache = [];
+function signalForDay(r){
+  if(!r) return {label:"—",cls:"hold-flat"};
+  if(r.position_changed){
+    return r.ai_action===1 ? {label:"BOUGHT",cls:"buy"} : {label:"SOLD",cls:"sell"};
+  } else {
+    return r.position===1 ? {label:"HELD LONG",cls:"hold-long"} : {label:"HELD FLAT",cls:"hold-flat"};
+  }
+}
+function signalPill(r){
+  const s=signalForDay(r);
+  return `<span class="signal ${s.cls}">${s.label}</span>`;
+}
+function drawChart(equity, bench) {
+  dispEq=equity; dispBn=bench;
+  const svg = document.getElementById("equity-chart");
+  if (!equity.length) { svg.innerHTML = ""; document.getElementById("x-labels").innerHTML=""; return; }
+  if (chartMode === "candle") { drawCandleChart(svg, equity, bench); }
+  else {
+    svg.innerHTML = "";
+    drawLineFallback(svg, equity, bench);
+  }
+  attachZoomHandlers(svg, equity.length);
+  // x labels
+  const xl = document.getElementById("x-labels");
+  if(equity.length){
+    const a=equity[0].date?.slice(0,10)||"", b=equity[Math.floor(equity.length/2)].date?.slice(0,10)||"", c=equity[equity.length-1].date?.slice(0,10)||"";
+    xl.innerHTML = `<span>${a}</span><span>${b}</span><span>${c}</span>`;
+  }
+}
+
+function drawCandleChart(svg, equity, bench) {
+  const W = 800, H = 380, pad = 14;
+  const hasOHLC = bench.length && bench[0].Open !== undefined && bench[0].High !== undefined && bench[0].Low !== undefined;
+  if (!hasOHLC) {
+    drawLineFallback(svg, equity, bench);
+    return;
+  }
+  const n = bench.length;
+  const highs = bench.map(b => b.High), lows = bench.map(b => b.Low);
+  const min = Math.min(...lows), max = Math.max(...highs);
+  const scaleY = v => H - pad - ((v - min) / (max - min || 1)) * (H - 2*pad);
+  const slot = (W - 2*pad) / n;
+  const bodyW = Math.max(5, Math.min(18, slot * 0.88));
+  const candles = bench.map((b, i) => {
+    const x = pad + i * slot + slot/2;
+    const up = b.Close >= b.Open;
+    const color = up ? "#2ee6a7" : "#ff5d6b";
+    const strokeW = Math.max(1.4, bodyW*0.22);
+    const yO = scaleY(b.Open), yC = scaleY(b.Close), yH = scaleY(b.High), yL = scaleY(b.Low);
+    const top = Math.min(yO, yC), h = Math.max(2, Math.abs(yC - yO));
+    const border = up ? "rgba(46,230,167,.4)" : "rgba(255,93,107,.45)";
+    return `<line x1="${x}" y1="${yH}" x2="${x}" y2="${yL}" stroke="${color}" stroke-width="${strokeW}" opacity="1" stroke-linecap="round"/><rect x="${x - bodyW/2}" y="${top}" width="${bodyW}" height="${h}" rx="2.5" fill="${color}" stroke="${border}" stroke-width="0.7"/>`;
+  }).join("");
+  const eqVals = equity.map(e => e.current_equity);
+  const eqNorm = eqVals.map(v => min + (v / eqVals[0] - 1) * (max - min) / ((Math.max(...eqVals.map(x=>x/eqVals[0])) - 1) || 1));
+  const overlayPath = eqNorm.map((v,i) => `${i===0?'M':'L'} ${pad + i*(W-2*pad)/(eqNorm.length-1||1)} ${scaleY(v)}`).join(" ");
+  let markers = "";
+  try{
+    const sigs = dailySignalsCache || [];
+    if(sigs.length){
+      const benchDates = bench.map(b=> (b.Date||"").slice(0,10));
+      sigs.forEach(s=>{
+        if(!s.position_changed) return;
+        const idx = benchDates.indexOf(s.date);
+        if(idx<0) return;
+        const x = pad + idx * slot + slot/2;
+        const isBuy = s.ai_action===1;
+        const y = isBuy ? scaleY(bench[idx].Low) + 18 : scaleY(bench[idx].High) - 18;
+        const col = isBuy ? "#2ee6a7" : "#ff5d6b";
+        const pts = isBuy ? `${x},${y} ${x-7},${y+10} ${x+7},${y+10}` : `${x},${y} ${x-7},${y-10} ${x+7},${y-10}`;
+        markers += `<polygon points="${pts}" fill="${col}" stroke="rgba(0,0,0,.5)" stroke-width="0.8"/><title>${s.date} ${isBuy?"BOUGHT":"SOLD"}</title>`;
+      });
+    }
+  }catch(e){}
+  svg.innerHTML = `<line x1="0" y1="${H-pad}" x2="${W}" y2="${H-pad}" stroke="#1e2e42" stroke-width="1.2"/><defs><linearGradient id="candleGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffb020" stop-opacity=".0"/><stop offset="100%" stop-color="#ffb020" stop-opacity=".14"/></linearGradient></defs>${candles}<path d="${overlayPath}" fill="none" stroke="#ffb020" stroke-width="2.4" opacity="0.97"/>${markers}`;
+}
+
+function drawLineFallback(svg, equity, bench) {
+  const W = 800, H = 380, pad = 14;
+  const eqVals = equity.map(e => e.current_equity);
+  const benchVals = bench.map(b => b.Close);
+  const eqNorm = eqVals.map(v => v / eqVals[0]);
+  const benchNorm = benchVals.length ? benchVals.map(v => v / benchVals[0]) : [];
+  const all = eqNorm.concat(benchNorm);
+  const min = Math.min(...all), max = Math.max(...all);
+  const scaleY = v => H - pad - ((v - min) / (max - min || 1)) * (H - 2*pad);
+  const pathFor = arr => arr.map((v,i) => `${i===0?'M':'L'} ${pad + i*(W-2*pad)/(arr.length-1||1)} ${scaleY(v)}`).join(" ");
+  const gridY = [0.25,0.5,0.75].map(f=> pad + f*(H-2*pad));
+  const grid = gridY.map(y=> `<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="#1e2e42" stroke-dasharray="3 4" opacity=".65"/>`).join("");
+  const area = `<path d="${pathFor(eqNorm)} L ${pad + (W-2*pad)} ${H-pad} L ${pad} ${H-pad} Z" fill="url(#areaGrad)" />`;
+  const lastX = pad + (W-2*pad), lastY = scaleY(eqNorm[eqNorm.length-1]);
+  let markers = "";
+  try{
+    const sigs = dailySignalsCache || [];
+    if(sigs.length && eqVals.length){
+      sigs.forEach(s=>{
+        if(!s.position_changed) return;
+        const idx = equity.findIndex(e=> (e.date||"").slice(0,10)===s.date);
+        if(idx<0) return;
+        const x = pad + idx*(W-2*pad)/(equity.length-1||1);
+        const isBuy = s.ai_action===1;
+        const col = isBuy ? "#2ee6a7" : "#ff5d6b";
+        const y = scaleY(eqNorm[idx]) + (isBuy ? 14 : -14);
+        const pts = isBuy ? `${x},${y} ${x-6},${y+9} ${x+6},${y+9}` : `${x},${y} ${x-6},${y-9} ${x+6},${y-9}`;
+        markers += `<polygon points="${pts}" fill="${col}" stroke="rgba(0,0,0,.45)" stroke-width="0.7"/>`;
+      });
+    }
+  }catch(e){}
+  svg.innerHTML =
+    `<defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".30"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>`+
+    `<line x1="0" y1="${H-pad}" x2="${W}" y2="${H-pad}" stroke="#1e2e42" stroke-width="1.2"/>` + grid +
+    (benchNorm.length ? `<path d="${pathFor(benchNorm)}" fill="none" stroke="#4e647d" stroke-width="1.5" stroke-dasharray="6 4" opacity=".75"/>` : "") +
+    area +
+    `<path d="${pathFor(eqNorm)}" fill="none" stroke="#22d3ee" stroke-width="2.6"/>`+
+    `<circle cx="${lastX}" cy="${lastY}" r="4" fill="#22d3ee"/><circle cx="${lastX}" cy="${lastY}" r="4" fill="none" stroke="#22d3ee" opacity=".5"><animate attributeName="r" values="4;12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".5;0" dur="1.6s" repeatCount="indefinite"/></circle>`+markers;
+}
+
+function renderTrainingProgress(training) {
+  const pill = document.getElementById("progress-live-pill");
+  pill.className = "pill " + (training.state === "training" ? "warn" : training.state === "error" ? "bad" : "");
+  pill.querySelector("span:last-child").textContent = training.state === "training"
+    ? (training.detail ? training.detail.slice(0,48) : "training")
+    : training.state;
+  const pctEl = document.getElementById("live-pct");
+  const elapsedEl = document.getElementById("live-elapsed");
+  const etaEl = document.getElementById("live-eta");
+  const fpsEl = document.getElementById("live-fps");
+  const rewardEl = document.getElementById("live-reward");
+  if (training.state === "training" && training.total_timesteps) {
+    const pct = training.pct !== undefined ? training.pct : 0;
+    const elapsed = training.elapsed_sec || 0;
+    const eta = training.eta_sec || 0;
+    const fps = training.fps || 0;
+    const mean = training.mean_episode_reward;
+    pctEl.textContent = `Progress: ${pct.toFixed(1)}%  (${(training.timesteps||0).toLocaleString()}/${training.total_timesteps.toLocaleString()})`;
+    elapsedEl.textContent = `Elapsed: ${(elapsed/60).toFixed(1)}m`;
+    etaEl.textContent = `ETA: ${(eta/60).toFixed(1)}m`;
+    fpsEl.textContent = `${fps.toFixed(0)} steps/s`;
+    rewardEl.textContent = mean !== null && mean !== undefined ? `mean reward ${mean.toFixed(3)}` : "";
+  } else if (training.progress && training.progress.length) {
+    const last = training.progress[training.progress.length-1];
+    pctEl.textContent = `Last: ${last.timesteps.toLocaleString()} steps`;
+    elapsedEl.textContent = "";
+    etaEl.textContent = training.state === "error" ? "error" : "idle";
+    fpsEl.textContent = "";
+    rewardEl.textContent = last.mean_episode_reward !== null ? `last mean reward ${last.mean_episode_reward.toFixed(3)}` : "";
+  } else {
+    pctEl.textContent = "—";
+    elapsedEl.textContent = "—";
+    etaEl.textContent = "—";
+    fpsEl.textContent = "—";
+    rewardEl.textContent = "—";
+  }
+
+  const points = (training.progress || []).filter(p => p.mean_episode_reward !== null && p.mean_episode_reward !== undefined);
+  const svg = document.getElementById("training-progress-chart");
+  const tip = document.getElementById("progress-tip");
+  if (!points.length) {
+    svg.innerHTML = `<text x="12" y="22" fill="#7e94ae" font-family="monospace" font-size="12">No training cycle running — auto-queues overnight while market closed.</text>`;
+    lastProgressLen = -1;
+    if(tip) tip.classList.remove("show");
+    return;
+  }
+  if (points.length < lastProgressLen) progressZoomRange = null;
+  lastProgressLen = points.length;
+
+  const display = progressZoomRange
+    ? points.slice(progressZoomRange.startIdx, progressZoomRange.endIdx + 1)
+    : points;
+
+  const W = 800, H = 280, pad = 14;
+  const vals = display.map(p => p.mean_episode_reward);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const scaleY = v => H - pad - ((v - min) / (max - min || 1)) * (H - 2*pad);
+  const path = display.map((p, i) => `${i===0?'M':'L'} ${pad + i*(W-2*pad)/(display.length-1||1)} ${scaleY(p.mean_episode_reward)}`).join(" ");
+  const area = path + ` L ${pad+(W-2*pad)} ${H-pad} L ${pad} ${H-pad} Z`;
+  const lastX = pad + (W - 2*pad), lastY = scaleY(display[display.length-1].mean_episode_reward);
+  svg.innerHTML = `
+    <defs><linearGradient id="pGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3da8ff" stop-opacity=".28"/><stop offset="100%" stop-color="#3da8ff" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" y1="${H-pad}" x2="${W}" y2="${H-pad}" stroke="#1e2e42" />
+    <path d="${area}" fill="url(#pGrad)"/>
+    <path d="${path}" fill="none" stroke="#3da8ff" stroke-width="2.2"/>
+    <circle cx="${lastX}" cy="${lastY}" r="3" fill="#3da8ff"/>
+    <text x="12" y="18" fill="#7e94ae" font-family="monospace" font-size="11">mean episode reward · ${display[display.length-1].timesteps.toLocaleString()} steps</text>
+  `;
+  attachGenericZoomHandlers(
+    svg, points.length,
+    () => progressZoomRange,
+    (r) => { progressZoomRange = r; },
+    "progress-reset-zoom-btn",
+    () => renderTrainingProgress(training),
+    (frac)=>{
+      if(frac===null){ tip.classList.remove("show"); return; }
+      const idx=Math.round(frac*(display.length-1));
+      const p=display[idx];
+      if(!p) return;
+      tip.textContent = `${p.timesteps.toLocaleString()} steps · reward ${p.mean_episode_reward.toFixed(3)}`;
+      tip.style.left = (frac*100)+"%";
+      tip.style.transform="translateX(-50%)";
+      tip.classList.add("show");
+    }
+  );
+}
+
+document.getElementById("progress-reset-zoom-btn").addEventListener("click", () => {
+  progressZoomRange = null;
+  document.getElementById("progress-reset-zoom-btn").style.display = "none";
+  if(lastStatus) renderTrainingProgress(lastStatus.training);
+});
+
+function attachGenericZoomHandlers(svg, n, getRange, setRange, resetBtnId, onChange, onHover) {
+  const W = 800, pad = 14;
+  const xToFrac = (clientX) => {
+    const rect = svg.getBoundingClientRect();
+    const relX = (clientX - rect.left) / rect.width * W;
+    return Math.min(1, Math.max(0, (relX - pad) / (W - 2*pad)));
+  };
+  const wrap = svg.closest(".chart-wrap");
+  const tip = wrap ? wrap.querySelector(".tip") : null;
+
+  svg.onwheel = (ev) => {
+    ev.preventDefault();
+    if (n < 4) return;
+    const cur = getRange() || { startIdx: 0, endIdx: n - 1 };
+    const span = cur.endIdx - cur.startIdx;
+    const cursorFrac = xToFrac(ev.clientX);
+    const cursorIdx = cur.startIdx + cursorFrac * span;
+    const zoomFactor = ev.deltaY < 0 ? 0.85 : 1 / 0.85;
+    let newSpan = Math.max(4, Math.min(n - 1, span * zoomFactor));
+    let newStart = cursorIdx - cursorFrac * newSpan;
+    let newEnd = newStart + newSpan;
+    if (newStart < 0) { newEnd -= newStart; newStart = 0; }
+    if (newEnd > n - 1) { newStart -= (newEnd - (n - 1)); newEnd = n - 1; }
+    newStart = Math.max(0, Math.round(newStart));
+    newEnd = Math.min(n - 1, Math.round(newEnd));
+    const zoomedOut = newSpan >= n - 1.5;
+    setRange(zoomedOut ? null : { startIdx: newStart, endIdx: newEnd });
+    document.getElementById(resetBtnId).style.display = zoomedOut ? "none" : "inline-block";
+    onChange();
+  };
+
+  let dragStartX = null, dragStartRange = null;
+  svg.onmousedown = (ev) => {
+    dragStartX = ev.clientX;
+    dragStartRange = getRange();
+  };
+  svg.onmousemove = (ev) => {
+    if (dragStartX !== null && dragStartRange) {
+      const rect = svg.getBoundingClientRect();
+      const dxFrac = (ev.clientX - dragStartX) / rect.width;
+      const span = dragStartRange.endIdx - dragStartRange.startIdx;
+      let shift = Math.round(-dxFrac * span);
+      let newStart = dragStartRange.startIdx + shift;
+      let newEnd = dragStartRange.endIdx + shift;
+      if (newStart < 0) { newEnd -= newStart; newStart = 0; }
+      if (newEnd > n - 1) { newStart -= (newEnd - (n - 1)); newEnd = n - 1; }
+      setRange({ startIdx: Math.max(0, newStart), endIdx: Math.min(n - 1, newEnd) });
+      document.getElementById(resetBtnId).style.display = "inline-block";
+      onChange();
+      if(onHover) onHover(null);
+      if(tip) tip.classList.remove("show");
+      return;
+    }
+    if(onHover){
+      const f=xToFrac(ev.clientX);
+      onHover(f);
+      // position tip near cursor for main chart
+      if(tip && tip.id==="chart-tip" && dispEq.length){
+        const idx=Math.round(f*(dispEq.length-1));
+        const e=dispEq[idx]; const b=dispBn[Math.round(idx*dispBn.length/Math.max(1,dispEq.length))];
+        if(e){
+          tip.innerHTML = `${e.date?.slice(0,10) || ""} · Equity $${fmt(e.current_equity,2)}${b && b.Close ? ` · SPY $${fmt(b.Close,2)}` : ""}`;
+          tip.style.left=(f*100)+"%";
+          tip.style.transform="translateX(-50%)";
+          tip.classList.add("show");
+        }
+      }
+    }
+  };
+  const endDrag = () => { dragStartX = null; dragStartRange = null; };
+  svg.onmouseup = endDrag;
+  svg.onmouseleave = ()=>{ endDrag(); if(onHover) onHover(null); if(tip) tip.classList.remove("show"); };
+}
+
+function attachZoomHandlers(svg, n) {
+  attachGenericZoomHandlers(
+    svg, n,
+    () => zoomRange,
+    (r) => { zoomRange = r; },
+    "reset-zoom-btn",
+    renderChart,
+    null
+  );
+  // main chart tip handled inside attachGenericZoomHandlers above via dispEq
+}
+
+async function loadSessions() {
+  try {
+    const sessions = await api("/api/training/sessions?limit=300");
+    drawTrainingTimeline(sessions);
+  } catch (e) {}
+}
+
+function drawTrainingTimeline(sessions) {
+  const svg = document.getElementById("training-timeline");
+  if (!sessions.length) {
+    svg.innerHTML = `<text x="12" y="22" fill="#7e94ae" font-family="monospace" font-size="12">No training cycles yet.</text>`;
+    return;
+  }
+  const W = 800, H = 96, pad = 10, barY = 32, barH = 28;
+  const now = Date.now() / 1000;
+  const starts = sessions.map(s => s.started_at);
+  const ends = sessions.map(s => s.ended_at || now);
+  const tMin = Math.min(...starts), tMax = Math.max(...ends, now);
+  const span = (tMax - tMin) || 1;
+  const scaleX = t => pad + ((t - tMin) / span) * (W - 2*pad);
+
+  const colorFor = (s) => {
+    if (s.status === "error") return "#ff5d6b";
+    if (s.status === "production") return "#2ee6a7";
+    if (!s.market_open_at_start) return "#3da8ff";
+    return "#ffb020";
+  };
+
+  const bars = sessions.map(s => {
+    const x0 = scaleX(s.started_at), x1 = scaleX(s.ended_at || now);
+    const w = Math.max(3, x1 - x0);
+    const title = `${s.triggered_by} · ${s.status} · ${new Date(s.started_at*1000).toLocaleString()}`;
+    return `<rect x="${x0}" y="${barY}" width="${w}" height="${barH}" rx="6" fill="${colorFor(s)}"><title>${title}</title></rect>`;
+  }).join("");
+
+  const axisLabel = (t, x, anchor) =>
+    `<text x="${x}" y="${barY+barH+16}" fill="#7e94ae" font-family="monospace" font-size="10" text-anchor="${anchor}">${new Date(t*1000).toLocaleDateString()}</text>`;
+
+  svg.innerHTML = `
+    <line x1="${pad}" y1="${barY-6}" x2="${W-pad}" y2="${barY-6}" stroke="#1e2e42" />
+    ${bars}
+    <line x1="${pad}" y1="${barY+barH+6}" x2="${W-pad}" y2="${barY+barH+6}" stroke="#1e2e42" />
+    ${axisLabel(tMin, pad, "start")}
+    ${axisLabel(tMax, W-pad, "end")}
+  `;
+}
+
+let modelsPage = 1; const modelsPageSize = 5; let allModelsCache = [];
+function renderModelsPage() {
+  const models = allModelsCache;
+  let displayList = models;
+  if (models.length > 1) {
+    const frozen = models[0];
+    const restReversed = models.slice(1).slice().reverse();
+    displayList = [frozen, ...restReversed];
+  }
+  const total = displayList.length;
+  const pages = Math.max(1, Math.ceil(total / modelsPageSize));
+  if (modelsPage > pages) modelsPage = pages;
+  if (modelsPage < 1) modelsPage = 1;
+  const start = (modelsPage - 1) * modelsPageSize;
+  const slice = displayList.slice(start, start + modelsPageSize);
+  document.getElementById("models-body").innerHTML = slice.map(m => `
+      <tr>
+        <td>${m.version}</td>
+        <td><span class="model-badge ${m.status}">${m.status}</span></td>
+        <td>${m.parent_version || "—"}</td>
+        <td>${m.dev_sharpe_proxy !== undefined ? fmt(m.dev_sharpe_proxy) : (m.champion_real_stats && m.champion_real_stats.sharpe !== undefined ? fmt(m.champion_real_stats.sharpe) : "—")}</td>
+        <td>${m.dev_win_rate !== undefined ? fmtPct(m.dev_win_rate,1) : (m.champion_real_stats && m.champion_real_stats.win_rate !== undefined ? fmtPct(m.champion_real_stats.win_rate,1) : "—")}</td>
+        <td style="max-width:280px;color:var(--text-dim)">${m.notes || ""}</td>
+      </tr>`).join("");
+  const info = document.getElementById("models-page-info");
+  if (info) info.textContent = `Page ${modelsPage}/${pages} — ${total} total`;
+  const prev = document.getElementById("models-prev-btn");
+  const next = document.getElementById("models-next-btn");
+  if (prev) prev.disabled = modelsPage <= 1;
+  if (next) next.disabled = modelsPage >= pages;
+}
+async function loadLab() {
+  try {
+    const models = await api("/api/models");
+    allModelsCache = models;
+    renderModelsPage();
+    document.getElementById("h-champion").textContent = models.find(m => m.status === "production")?.version || "V28-FROZEN";
+    const frozenIsChamp = !models.some(m => m.status === "production" && m.version !== "V28-FROZEN");
+    document.getElementById("h-champion-frozen").textContent = frozenIsChamp ? "original frozen" : "promoted challenger";
+    const cycles = models.filter(m => m.run_id);
+    document.getElementById("h-cycles").textContent = cycles.length;
+    document.getElementById("h-promotions").textContent = cycles.filter(m => m.status === "production" || (m.status === "archived" && m.run_id)).length + " promoted";
+    const latest = cycles.slice().sort((a,b) => (b.created_at||0)-(a.created_at||0))[0];
+    if (latest) {
+      document.getElementById("h-sharpe").textContent = fmt(latest.dev_sharpe_proxy);
+      const champSharpe = latest.champion_real_stats && latest.champion_real_stats.sharpe;
+      document.getElementById("h-sharpe-vs").textContent = champSharpe !== undefined ? `vs champion ${fmt(champSharpe)}` : "vs champion —";
+    }
+  } catch (e) {}
+
+  try {
+    const cfg = await api("/api/reward-config");
+    const labels = {
+      correct_prediction: "Correct prediction", incorrect_prediction: "Incorrect prediction",
+      profitable_trade: "Profitable trade", losing_trade: "Losing trade",
+      beat_benchmark: "Beat benchmark (SPY)", excessive_drawdown: "Excessive drawdown",
+      drawdown_threshold_pct: "Drawdown threshold (%)",
+    };
+    const form = document.getElementById("reward-form");
+    form.innerHTML = Object.entries(labels).map(([k, label]) => `
+      <div class="reward-row"><span>${label}</span><input data-key="${k}" type="number" step="0.5" value="${cfg[k]}"></div>
+    `).join("");
+  } catch (e) {}
+
+  try {
+    const exp = await api("/api/experience?limit=30");
+    document.getElementById("experience-body").innerHTML = exp.slice().reverse().map(r => `
+      <tr>
+        <td>${r.date}</td>
+        <td class="${r.action===1?'buy':'flat'}">${r.action===1?'LONG':'FLAT'}</td>
+        <td>${r.position}</td>
+        <td>$${fmt(r.market_price,2)}</td>
+        <td>$${fmt(r.equity,4)}</td>
+        <td class="${r.reward>0?'buy':r.reward<0?'sell':'flat'}">${fmt(r.reward,1)}</td>
+      </tr>`).join("");
+  } catch (e) {}
+}
+
+let dailyLimit = 1;
+
+document.querySelectorAll("#daily-range-btns .range-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#daily-range-btns .range-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  dailyLimit = parseInt(b.dataset.days, 10) || 14;
+  loadDailyAnalytics();
+}));
+
+document.getElementById("daily-refresh-btn")?.addEventListener("click", () => loadDailyAnalytics());
+document.getElementById("models-prev-btn")?.addEventListener("click", () => { if (modelsPage > 1) { modelsPage--; renderModelsPage(); }});
+document.getElementById("models-next-btn")?.addEventListener("click", () => { const pages = Math.max(1, Math.ceil(allModelsCache.length / modelsPageSize)); if (modelsPage < pages) { modelsPage++; renderModelsPage(); }});
+
+async function loadDailyAnalytics() {
+  let data;
+  try { data = await api("/api/daily-analytics?limit=" + dailyLimit); }
+  catch (e) { if (e.disconnected) return; else return; }
+
+  const today = data.today;
+  const days = data.days || [];
+  const summary = data.summary || {};
+
+  const todayDate = today?.date || "—";
+  const elTodayDate = document.getElementById("daily-today-date");
+  if (elTodayDate) elTodayDate.textContent = todayDate;
+  const marketStatus = document.getElementById("daily-market-status");
+  if (marketStatus) {
+    const isTrading = data.summary?.today_is_trading_day;
+    const isOpen = data.summary?.market_open_now;
+    marketStatus.textContent = isOpen ? "market open" : (isTrading ? "market closed" : "weekend/holiday");
+    marketStatus.parentElement.className = "pill " + (isOpen ? "ok live" : isTrading ? "warn" : "");
+  }
+
+  const card = document.getElementById("daily-today-card");
+  if (card && today) {
+    const act = today.ai_action_name || "—";
+    const actCls = today.ai_action === 1 ? "buy" : "flat";
+    const pos = today.position_name || "—";
+    const verdict = today.decision_verdict || "—";
+    const forward = today.forward_verdict || (today.next_day_market_return === null ? "PENDING" : "—");
+    const mktRet = today.market_daily_return_pct !== null ? fmt(today.market_daily_return_pct,2) + "%" : "—";
+    const stratRet = today.strategy_daily_return_pct !== null ? fmt(today.strategy_daily_return_pct,2) + "%" : "—";
+    const alpha = today.alpha_pct !== null ? fmt(today.alpha_pct,2) + "%" : "—";
+    const alphaCls = today.alpha !== null ? (today.alpha > 0 ? "buy" : today.alpha < 0 ? "sell" : "flat") : "flat";
+    card.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center">
+        <div>AI today: <span class="${actCls}" style="font-weight:700">${act}</span> <span style="color:var(--text-dim)">(pos ${pos})</span> &nbsp; ${signalPill(today)}</div>
+        <div>Close: <b>$${fmt(today.market_price,2)}</b> <span class="${today.market_daily_return !== null && today.market_daily_return >0 ? 'buy' : today.market_daily_return <0 ? 'sell' : 'flat'}">${mktRet} day</span></div>
+        <div>Strategy day: <span class="${today.strategy_daily_return !== null && today.strategy_daily_return >0 ? 'buy' : today.strategy_daily_return <0 ? 'sell' : 'flat'}">${stratRet}</span></div>
+        <div>vs SPY: <span class="${alphaCls}">${alpha} alpha</span></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:6px">
+        <div>Equity: <b>$${fmt(today.equity,2)}</b> <span style="color:var(--text-dim)">cum ${fmtPct(today.cumulative_return,2)}</span> <span style="color:var(--text-dim)">vs SPY ${fmtPct(today.spy_cum_return,2)}</span></div>
+        <div>Drawdown: <span class="sell">${fmtPct(today.maximum_drawdown,2)}</span></div>
+        <div>Win rate: ${fmtPct(today.win_rate,1)}</div>
+        <div>Trades: ${today.trade_count ?? "—"}</div>
+      </div>
+      <div style="margin-top:6px">Yesterday's call → today: <span class="verdict ${verdict.toLowerCase()}">${verdict}</span> <span style="color:var(--text-dim)">(LONG+up=GOOD, FLAT+down=GOOD)</span> &nbsp;|&nbsp; Today's forward: <span class="verdict ${forward.toLowerCase()}">${forward}</span> <span style="color:var(--text-dim)">(resolves tomorrow)</span></div>
+    `;
+  } else if (card) {
+    card.innerHTML = `<div style="color:var(--red)">No equity history yet — auto-run will create it after next close.</div>`;
+  }
+
+  const homeCard = document.getElementById("home-daily-card");
+  if (homeCard && today) {
+    const act = today.ai_action_name || "—";
+    const actCls = today.ai_action === 1 ? "buy" : "flat";
+    const verdict = today.decision_verdict || "—";
+    const nextPending = today.next_day_market_return === null;
+    homeCard.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+        <div><span style="color:var(--text-dim)">Today ${today.date}</span> — AI <span class="${actCls}" style="font-weight:700">${act}</span> at $${fmt(today.market_price,2)} &nbsp; ${signalPill(today)}</div>
+        <div>Day: <span class="${today.strategy_daily_return >0 ? 'buy' : today.strategy_daily_return <0 ? 'sell' : 'flat'}">${today.strategy_daily_return_pct !== null ? fmt(today.strategy_daily_return_pct,2)+"%" : "—"}</span> strat vs <span class="${today.market_daily_return >0 ? 'buy' : today.market_daily_return <0 ? 'sell' : 'flat'}">${today.market_daily_return_pct !== null ? fmt(today.market_daily_return_pct,2)+"%" : "—"}</span> market</div>
+        <div>Equity <b>$${fmt(today.equity,2)}</b> <span style="color:var(--text-dim)">cum ${fmtPct(today.cumulative_return,2)}</span></div>
+        <div>Verdict y-day→today: <span class="verdict ${verdict.toLowerCase()}">${verdict}</span></div>
+        <div style="color:var(--amber)">Today→tomorrow: <span class="verdict pending">PENDING</span> ${nextPending ? "⌛ check tomorrow" : ""}</div>
+      </div>
+      <div class="footnote" style="margin-top:6px">${signalPill(today)} at today's close — ${today.position_changed ? (today.ai_action===1?'Bought into long position':'Sold to flat (exited long)') : ('Held '+(today.position===1?'long':'flat')+' through the close')} — judged tomorrow by SPY.</div>
+    `;
+  }
+
+  const grid = document.getElementById("daily-today-grid");
+  if (grid && today) {
+    const alphaCls = today.alpha !== null ? (today.alpha > 0 ? "up" : today.alpha < 0 ? "down" : "") : "";
+    const mktCls = today.market_daily_return !== null ? (today.market_daily_return >0 ? "up" : today.market_daily_return <0 ? "down" : "") : "";
+    const stratCls = today.strategy_daily_return !== null ? (today.strategy_daily_return >0 ? "up" : today.strategy_daily_return <0 ? "down" : "") : "";
+    const sig = signalForDay(today);
+    grid.innerHTML = `
+      <div class="card" style="border-color:${sig.cls==='buy'?'rgba(46,230,167,.35)':sig.cls==='sell'?'rgba(255,93,107,.35)':'var(--line)'}"><div class="label">Signal Today</div><div class="value small">${signalPill(today)}</div><div class="sub">${today.ai_action_name} · pos ${today.position_name}</div></div>
+      <div class="card"><div class="label">Market Day Move</div><div class="value small ${mktCls}">${today.market_daily_return_pct !== null ? fmt(today.market_daily_return_pct,2)+"%" : "—"}</div><div class="sub">close $${fmt(today.market_price,2)}</div></div>
+      <div class="card"><div class="label">Strategy Day Move</div><div class="value small ${stratCls}">${today.strategy_daily_return_pct !== null ? fmt(today.strategy_daily_return_pct,2)+"%" : "—"}</div><div class="sub">equity $${fmt(today.equity,2)}</div></div>
+      <div class="card"><div class="label">Alpha vs SPY Today</div><div class="value small ${alphaCls}">${today.alpha_pct !== null ? fmt(today.alpha_pct,2)+"%" : "—"}</div><div class="sub">cum strat ${fmtPct(today.cumulative_return,2)} vs SPY ${fmtPct(today.spy_cum_return,2)}</div></div>
+      <div class="card"><div class="label">Drawdown</div><div class="value small">${fmtPct(today.maximum_drawdown,2)}</div><div class="sub">win rate ${fmtPct(today.win_rate,1)} · ${today.trade_count} trades</div></div>
+      <div class="card"><div class="label">Tomorrow Test</div><div class="value small" style="color:var(--amber)">PENDING</div><div class="sub">today ${sig.label} → judged tomorrow</div></div>
+    `;
+  }
+  const tCard = document.getElementById("trading-daily-card");
+  const tPill = document.getElementById("trading-daily-date");
+  const tGrid = document.getElementById("trading-daily-grid");
+  if (tPill) tPill.textContent = today?.date || "—";
+  if (tCard && today) {
+    const act = today.ai_action_name || "—";
+    const actCls = today.ai_action===1?'buy':'flat';
+    const verdict = today.decision_verdict || "—";
+    tCard.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+        <div>AI <span class="${actCls}" style="font-weight:700">${act}</span> @ $${fmt(today.market_price,2)} <span class="${today.market_daily_return>0?'buy':today.market_daily_return<0?'sell':'flat'}">(${today.market_daily_return_pct!==null?fmt(today.market_daily_return_pct,2)+"%":"—"} market)</span> &nbsp; ${signalPill(today)}</div>
+        <div>Strategy <span class="${today.strategy_daily_return>0?'buy':today.strategy_daily_return<0?'sell':'flat'}">${today.strategy_daily_return_pct!==null?fmt(today.strategy_daily_return_pct,2)+"%":"—"}</span> vs SPY alpha <span class="${today.alpha>0?'buy':today.alpha<0?'sell':'flat'}">${today.alpha_pct!==null?fmt(today.alpha_pct,2)+"%":"—"}</span></div>
+        <div>Equity <b>$${fmt(today.equity,2)}</b> cum ${fmtPct(today.cumulative_return,2)}</div>
+        <div>Verdict y-day→today <span class="verdict ${verdict.toLowerCase()}">${verdict}</span> | Today→tomorrow <span class="verdict pending">PENDING</span></div>
+      </div>`;
+  } else if (tCard) {
+    tCard.innerHTML = `<div style="color:var(--text-dim)">No data yet — auto-run after next close will populate.</div>`;
+  }
+  if (tGrid && today) {
+    const mktCls2 = today.market_daily_return !== null ? (today.market_daily_return >0 ? "up" : today.market_daily_return <0 ? "down" : "") : "";
+    const stratCls2 = today.strategy_daily_return !== null ? (today.strategy_daily_return >0 ? "up" : today.strategy_daily_return <0 ? "down" : "") : "";
+    tGrid.innerHTML = `
+      <div class="card" style="border-color:${signalForDay(today).cls==='buy'?'rgba(46,230,167,.35)':signalForDay(today).cls==='sell'?'rgba(255,93,107,.35)':'var(--line)'}"><div class="label">Signal Today</div><div class="value small">${signalPill(today)}</div><div class="sub">${today.date} · ${today.position_name}</div></div>
+      <div class="card"><div class="label">Market</div><div class="value small ${mktCls2}">${today.market_daily_return_pct!==null?fmt(today.market_daily_return_pct,2)+"%":"—"}</div><div class="sub">$${fmt(today.market_price,2)}</div></div>
+      <div class="card"><div class="label">Strategy</div><div class="value small ${stratCls2}">${today.strategy_daily_return_pct!==null?fmt(today.strategy_daily_return_pct,2)+"%":"—"}</div><div class="sub">alpha ${today.alpha_pct!==null?fmt(today.alpha_pct,2)+"%":"—"}</div></div>
+      <div class="card"><div class="label">Tomorrow</div><div class="value small" style="color:var(--amber)">PENDING</div><div class="sub">check tomorrow</div></div>
+    `;
+  }
+
+  const fwd = document.getElementById("daily-forward-card");
+  if (fwd && today) {
+    const pos = today.position_name;
+    const action = today.ai_action_name;
+    fwd.innerHTML = `
+      Current position: <span class="${today.position===1?'buy':'flat'}" style="font-weight:700">${pos}</span> (action ${action})<br>
+      Bets tomorrow SPY will be: <b>${today.position===1 ? "UP (needs > cost)" : "NOT UP (avoids)"}</b><br>
+      Today's forward verdict: <span class="verdict pending">PENDING</span> — will resolve at next close<br>
+      <span style="color:var(--text-dim)">If you check tomorrow and SPY is up while LONG, it was GOOD. If FLAT while SPY crashed, also GOOD.</span>
+    `;
+  }
+
+  const summ = document.getElementById("daily-summary-card");
+  if (summ) {
+    const vc = summary.verdict_counts || {};
+    summ.innerHTML = `
+      Window: ${summary.from || "—"} → ${summary.to || "—"} (${summary.days_tracked||0} days)<br>
+      Verdicts in window: <span class="verdict good">GOOD ${vc.GOOD||0}</span> <span class="verdict bad">BAD ${vc.BAD||0}</span> <span class="verdict open">NEUTRAL ${vc.NEUTRAL||0}</span><br>
+      Avg alpha last 5d: <span class="${summary.avg_alpha_5d >0 ? 'buy' : summary.avg_alpha_5d <0 ? 'sell' : 'flat'}">${summary.avg_alpha_5d_pct !== null ? fmt(summary.avg_alpha_5d_pct,2)+"%" : "—"}</span><br>
+      <span style="color:var(--text-dim)">Use 7D/14D/30D to expand the trailing table — auto-refreshes after each close.</span>
+    `;
+  }
+
+  // cache for chart markers (full history used by candle drawing)
+  dailySignalsCache = days.slice();
+  if(currentView==="trading" && days.length) renderChart();
+
+  // render Signal History panel (home) — every stock update as BOUGHT/SOLD/HELD
+  const sigBody = document.getElementById("signal-history-body");
+  if(sigBody){
+    const recentForHist = days.slice().reverse();
+    sigBody.innerHTML = recentForHist.map(r=>{
+      const sig = signalForDay(r);
+      const actCls = r.ai_action===1 ? "buy" : "flat";
+      const posCls = r.position===1 ? "buy" : "flat";
+      const isToday = r.date === today?.date;
+      const verdict = r.decision_verdict || "—";
+      return `<tr style="${isToday?'background:rgba(61,168,255,.07)':''}">
+        <td>${r.date}${isToday?' <span style="color:var(--amber)">TODAY</span>':''}</td>
+        <td><span class="signal ${sig.cls}">${sig.label}</span></td>
+        <td class="${actCls}">${r.ai_action_name||"—"}</td>
+        <td class="${posCls}">${r.position_name||"—"}</td>
+        <td>$${fmt(r.market_price,2)}</td>
+        <td class="${r.market_daily_return>0?'buy':r.market_daily_return<0?'sell':'flat'}">${r.market_daily_return_pct!==null?fmt(r.market_daily_return_pct,2)+"%":"—"}</td>
+        <td>$${fmt(r.equity,2)}</td>
+        <td><span class="verdict ${verdict.toLowerCase()}">${verdict}</span></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="8" style="color:var(--text-dim)">No history yet — auto-run will populate after next close.</td></tr>`;
+  }
+  // also populate a dedicated history fetch if home needs more than trailing window (ensure at least 14 rows on first load)
+  if(sigBody && days.length < 10){
+    // kick off a background fetch for 14 rows to fill the history panel more usefully
+    api("/api/daily-analytics?limit=14").then(d=>{
+      const histDays = (d.days||[]).slice().reverse();
+      if(histDays.length && histDays.length !== days.length){
+        dailySignalsCache = d.days || dailySignalsCache;
+        if(currentView==="trading") renderChart();
+        sigBody.innerHTML = histDays.map(r=>{
+          const sig = signalForDay(r);
+          const actCls = r.ai_action===1 ? "buy" : "flat";
+          const posCls = r.position===1 ? "buy" : "flat";
+          const isTodayH = r.date === (d.today?.date);
+          const verdict = r.decision_verdict || "—";
+          return `<tr style="${isTodayH?'background:rgba(61,168,255,.07)':''}">
+            <td>${r.date}${isTodayH?' <span style="color:var(--amber)">TODAY</span>':''}</td>
+            <td><span class="signal ${sig.cls}">${sig.label}</span></td>
+            <td class="${actCls}">${r.ai_action_name||"—"}</td>
+            <td class="${posCls}">${r.position_name||"—"}</td>
+            <td>$${fmt(r.market_price,2)}</td>
+            <td class="${r.market_daily_return>0?'buy':r.market_daily_return<0?'sell':'flat'}">${r.market_daily_return_pct!==null?fmt(r.market_daily_return_pct,2)+"%":"—"}</td>
+            <td>$${fmt(r.equity,2)}</td>
+            <td><span class="verdict ${verdict.toLowerCase()}">${verdict}</span></td>
+          </tr>`;
+        }).join("");
+      }
+    }).catch(()=>{});
+  }
+
+  const tbody = document.getElementById("daily-table-body");
+  if (tbody) {
+    tbody.innerHTML = days.slice().reverse().map(r => {
+      const actCls = r.ai_action===1 ? "buy" : "flat";
+      const posCls = r.position===1 ? "buy" : "flat";
+      const mktCls = r.market_daily_return !== null ? (r.market_daily_return >0 ? "buy" : r.market_daily_return <0 ? "sell" : "flat") : "flat";
+      const stratCls = r.strategy_daily_return !== null ? (r.strategy_daily_return >0 ? "buy" : r.strategy_daily_return <0 ? "sell" : "flat") : "flat";
+      const alphaCls = r.alpha !== null ? (r.alpha >0 ? "buy" : r.alpha <0 ? "sell" : "flat") : "flat";
+      const verd = r.decision_verdict || "—";
+      const verdCls = verd.toLowerCase();
+      const isToday = r.date === today?.date;
+      return `
+        <tr style="${isToday ? 'background:rgba(255,176,32,.06)' : ''}">
+          <td>${r.date}${isToday ? ' <span style="color:var(--amber)">TODAY</span>' : ''}</td>
+          <td class="${actCls}">${r.ai_action_name || "—"}</td>
+          <td class="${posCls}">${r.position_name || "—"}</td>
+          <td>$${fmt(r.market_price,2)}</td>
+          <td class="${mktCls}">${r.market_daily_return_pct !== null ? fmt(r.market_daily_return_pct,2)+"%" : "—"}</td>
+          <td class="${stratCls}">${r.strategy_daily_return_pct !== null ? fmt(r.strategy_daily_return_pct,2)+"%" : "—"}</td>
+          <td class="${alphaCls}">${r.alpha_pct !== null ? fmt(r.alpha_pct,2)+"%" : "—"}</td>
+          <td>$${fmt(r.equity,2)}</td>
+          <td class="${r.cumulative_return >0 ? 'buy' : r.cumulative_return <0 ? 'sell' : 'flat'}">${fmtPct(r.cumulative_return,2)}</td>
+          <td class="${r.spy_cum_return >0 ? 'buy' : r.spy_cum_return <0 ? 'sell' : 'flat'}">${fmtPct(r.spy_cum_return,2)}</td>
+          <td><span class="verdict ${verdCls}">${verd}</span>${r.next_day_market_return===null && isToday ? ' <span style="color:var(--amber)">→ PENDING</span>' : ''}</td>
+          <td>${signalPill(r)}</td>
+        </tr>`;
+    }).join("");
+  }
+}
+
+let dayRange = "today";
+let dayBarsCache = [];
+
+async function loadDayTrading(){
+  // update toggle UI
+  try{
+    const st = await api("/api/day-trading/status");
+    const sw = document.getElementById("day-switch");
+    if(sw) sw.classList.toggle("on", !!st.enabled);
+    const pill = document.getElementById("day-status-pill");
+    if(pill){
+      pill.className = "pill " + (st.enabled ? (st.market_open ? "ok live" : "warn") : "off");
+      pill.querySelector("span:last-child").textContent = st.enabled ? (st.market_open ? "LIVE 5m" : "on — market closed") : "off";
+    }
+  }catch(e){}
+  try{
+    const tr = await api("/api/day-trading/training-status");
+    const tpill = document.getElementById("day-training-pill");
+    if(tpill){
+      const s=tr.state;
+      tpill.className = "pill " + (s==="training"?"warn":s==="error"?"bad":"");
+      tpill.querySelector("span:last-child").textContent = s==="training" ? (tr.detail ? tr.detail.slice(0,42) : "training $10") : s;
+      tpill.title = tr.detail || "";
+    }
+  }catch(e){}
+  try{
+    const acct = await api("/api/day-trading/account");
+    const eqEl = document.getElementById("day-equity");
+    if(eqEl){
+      eqEl.textContent = acct.current_equity ? "$"+fmt(acct.current_equity,2) : "—";
+      eqEl.className = "value " + ((acct.current_equity||0) >= (acct.starting_capital||10000) ? "up":"down");
+      document.getElementById("day-equity-sub").textContent = "start $"+fmt(acct.starting_capital||10000,2) + " · " + fmtPct(acct.cumulative_return||0);
+      const sig = acct.position_name === "LONG" ? "HELD LONG" : "HELD FLAT";
+      const sigCls = acct.position===1 ? "hold-long" : "hold-flat";
+      // try to get last signal from analytics today
+      document.getElementById("day-position").textContent = acct.position_name || "—";
+      document.getElementById("day-position-sub").textContent = acct.last_datetime ? new Date(acct.last_datetime).toLocaleString() : "—";
+      const sigEl = document.getElementById("day-signal");
+      if(acct.last_datetime){
+        // infer last signal from latest analytics bar
+        try{
+          const ana = await api("/api/day-trading/analytics?limit=1");
+          if(ana.bars && ana.bars.length){
+            const last = ana.bars[ana.bars.length-1];
+            const s = last.signal || sig;
+            const cls = s==="BOUGHT"?"buy":s==="SOLD"?"sell":s==="HELD LONG"?"hold-long":"hold-flat";
+            sigEl.innerHTML = `<span class="signal ${cls}">${s}</span>`;
+            document.getElementById("day-signal-sub").textContent = last.Datetime ? new Date(last.Datetime).toLocaleString() : acct.last_datetime;
+          } else {
+            sigEl.innerHTML = `<span class="signal ${sigCls}">${sig}</span>`;
+          }
+        }catch(_){
+          sigEl.innerHTML = `<span class="signal ${sigCls}">${sig}</span>`;
+        }
+      } else {
+        sigEl.textContent = "—";
+      }
+      // day return: compute from equity series
+      const hist = await api("/api/day-trading/equity?limit=78");
+      if(hist.length>=2){
+        const first = hist[0].current_equity, last = hist[hist.length-1].current_equity;
+        const ret = (last/first-1);
+        const el = document.getElementById("day-return");
+        el.textContent = fmtPct(ret,2);
+        el.className = "value small " + (ret>=0?"up":"down");
+        document.getElementById("day-return-sub").textContent = hist.length + " bars today";
+      }
+    }
+  }catch(e){}
+  try{
+    const limit = dayRange==="5d" ? 390 : 78;
+    const bars = await api("/api/day-trading/bars?limit="+limit);
+    const analytics = await api("/api/day-trading/analytics?limit="+limit);
+    dayBarsCache = bars;
+    renderDayChart(bars, analytics.bars || []);
+    // history table
+    const body = document.getElementById("day-history-body");
+    if(body){
+      const rows = (analytics.bars||[]).slice().reverse().slice(0,100);
+      body.innerHTML = rows.map(r=>{
+        const sigCls = r.signal==="BOUGHT"?"buy":r.signal==="SOLD"?"sell":r.signal==="HELD LONG"?"hold-long":"hold-flat";
+        const dt = r.Datetime ? new Date(r.Datetime) : null;
+        const t = dt ? dt.toLocaleString([], {hour:'2-digit',minute:'2-digit',month:'short',day:'numeric'}) : r.Datetime;
+        return `<tr>
+          <td>${t}</td>
+          <td><span class="signal ${sigCls}">${r.signal}</span></td>
+          <td>$${fmt(r.price,2)}</td>
+          <td>$${fmt(r.equity,2)}</td>
+          <td class="${(r.price&&r.equity)?'':''}">${r.signal==="BOUGHT"?"▲":r.signal==="SOLD"?"▼":"—"}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="color:var(--text-dim)">No intraday bars yet — enable day trading and wait for market open (or Run Now).</td></tr>`;
+    }
+    // day live price pill
+    const liveEl = document.getElementById("day-live-price");
+    if(liveEl && bars.length){
+      const last = bars[bars.length-1];
+      liveEl.textContent = "SPY $"+fmt(last.Close,2) + (last.Close && bars.length>1 ? "  "+fmtPct((last.Close/bars[bars.length-2].Close-1),2) : "");
+    }
+  }catch(e){}
+  try{
+    const trades = await api("/api/day-trading/trades?limit=30");
+    const body = document.getElementById("day-trades-body");
+    if(body){
+      body.innerHTML = trades.slice().reverse().map(t=>{
+        const sigCls = t.side==="BUY"?"buy":"sell";
+        return `<tr>
+          <td>${t.Datetime ? new Date(t.Datetime).toLocaleString() : t.date}</td>
+          <td><span class="signal ${sigCls}">${t.signal||t.side}</span></td>
+          <td>$${fmt(t.price,2)}</td>
+          <td>$${fmt(t.cost,4)}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="4" style="color:var(--text-dim)">No day trades yet.</td></tr>`;
+    }
+  }catch(e){}
+}
+
+function renderDayChart(bars, signals){
+  const svg = document.getElementById("day-chart");
+  if(!svg) return;
+  if(!bars || !bars.length){ svg.innerHTML=`<text x="12" y="22" fill="#7e94ae" font-family="monospace" font-size="12">No intraday data — enable day trading.</text>`; return; }
+  const W=800,H=380,pad=14;
+  const highs=bars.map(b=>b.High), lows=bars.map(b=>b.Low);
+  const min=Math.min(...lows), max=Math.max(...highs);
+  const scaleY=v=>H-pad - ((v-min)/(max-min||1))*(H-2*pad);
+  const slot=(W-2*pad)/bars.length;
+  const bodyW=Math.max(5,Math.min(14,slot*0.9));
+  const candles=bars.map((b,i)=>{
+    const x=pad+i*slot+slot/2;
+    const up=b.Close>=b.Open;
+    const col=up?"#2ee6a7":"#ff5d6b";
+    const yO=scaleY(b.Open), yC=scaleY(b.Close), yH=scaleY(b.High), yL=scaleY(b.Low);
+    const top=Math.min(yO,yC), h=Math.max(2,Math.abs(yC-yO));
+    return `<line x1="${x}" y1="${yH}" x2="${x}" y2="${yL}" stroke="${col}" stroke-width="${Math.max(1.2,bodyW*0.22)}" stroke-linecap="round"/><rect x="${x-bodyW/2}" y="${top}" width="${bodyW}" height="${h}" rx="2" fill="${col}" stroke="rgba(0,0,0,.2)" stroke-width="0.6"/>`;
+  }).join("");
+  // signals overlay
+  let markers="";
+  if(signals && signals.length){
+    const sigByTime={};
+    signals.forEach(s=>{ sigByTime[String(s.Datetime).slice(0,16)] = s.signal; });
+    bars.forEach((b,i)=>{
+      const key=String(b.Datetime).slice(0,16);
+      const sig=sigByTime[key];
+      if(sig==="BOUGHT"||sig==="SOLD"){
+        const x=pad+i*slot+slot/2;
+        const isBuy=sig==="BOUGHT";
+        const y=isBuy?scaleY(b.Low)+16:scaleY(b.High)-16;
+        const col=isBuy?"#2ee6a7":"#ff5d6b";
+        const pts=isBuy?`${x},${y} ${x-6},${y+9} ${x+6},${y+9}`:`${x},${y} ${x-6},${y-9} ${x+6},${y-9}`;
+        markers+=`<polygon points="${pts}" fill="${col}" stroke="rgba(0,0,0,.4)" stroke-width="0.7"/>`;
+      }
+    });
+  }
+  // equity overlay if available
+  let eqPath="";
+  try{
+    const eqBars=signals; // signals contain equity per bar
+    if(eqBars && eqBars.length===bars.length){
+      const eqVals=eqBars.map(e=>e.equity).filter(v=>v!=null);
+      if(eqVals.length){
+        const minEq=Math.min(...eqVals), maxEq=Math.max(...eqVals);
+        // map equity to price scale for overlay: normalize equity to price range
+        const eqNorm=eqBars.map(e=>{
+          if(e.equity==null) return null;
+          return min + (e.equity/minEq -1)*(max-min)/((maxEq/minEq-1)||1);
+        });
+        eqPath=eqNorm.map((v,i)=> v==null?null:`${i===0?'M':'L'} ${pad+i*slot+slot/2} ${scaleY(v)}`).filter(Boolean).join(" ");
+      }
+    }
+  }catch(e){}
+  svg.innerHTML=`<line x1="0" y1="${H-pad}" x2="${W}" y2="${H-pad}" stroke="#1e2e42" stroke-width="1.2"/>${candles}${eqPath?`<path d="${eqPath}" fill="none" stroke="#ffb020" stroke-width="2.2" opacity="0.9"/>`:''}${markers}`;
+  const xl=document.getElementById("day-x-labels");
+  if(xl && bars.length){
+    const a=bars[0].Datetime?.slice(11,16)||"", mid=bars[Math.floor(bars.length/2)].Datetime?.slice(5,16)||"", c=bars[bars.length-1].Datetime?.slice(11,16)||"";
+    xl.innerHTML=`<span>${bars[0].Datetime?.slice(0,10)||""} ${a}</span><span>${mid}</span><span>${c}</span>`;
+  }
+  attachGenericZoomHandlers(svg, bars.length, ()=>null, ()=>{}, "day-tip", ()=>renderDayChart(bars, signals), null);
+}
+
+document.querySelectorAll("#day-range-btns .range-btn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#day-range-btns .range-btn").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  dayRange=b.dataset.range;
+  loadDayTrading();
+}));
+document.getElementById("day-switch")?.addEventListener("click", async()=>{
+  const el=document.getElementById("day-switch");
+  const on=!el.classList.contains("on");
+  el.style.pointerEvents="none";
+  try{ await api(on?"/api/day-trading/enable":"/api/day-trading/disable",{method:"POST"});}catch(e){}
+  el.style.pointerEvents="";
+  poll(); loadDayTrading();
+});
+document.getElementById("day-run-now")?.addEventListener("click", async(e)=>{
+  e.target.disabled=true; e.target.textContent="Running…";
+  try{ await api("/api/day-trading/run-now",{method:"POST"});}catch(err){}
+  e.target.disabled=false; e.target.textContent="Run Now";
+  loadDayTrading(); poll();
+});
+document.getElementById("day-train-now-btn")?.addEventListener("click", async(e)=>{
+  e.target.disabled=true; const old=e.target.textContent; e.target.textContent="Starting…";
+  try{ await api("/api/day-trading/train",{method:"POST"});}catch(err){ alert(err.message || "train failed"); }
+  e.target.disabled=false; e.target.textContent=old;
+  loadDayTrading(); poll();
+});
+
+document.getElementById("run-now-btn").addEventListener("click", async (e) => {
+  e.target.disabled = true; e.target.textContent = "Running…";
+  try { await api("/api/trading/run-now", { method: "POST" }); } catch (err) {}
+  e.target.disabled = false; e.target.textContent = "Run Now";
+  poll();
+});
+document.getElementById("save-reward-btn").addEventListener("click", async () => {
+  const inputs = document.querySelectorAll("#reward-form input");
+  const cfg = {};
+  inputs.forEach(i => cfg[i.dataset.key] = parseFloat(i.value));
+  await api("/api/reward-config", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(cfg) });
+});
+document.getElementById("cmt-switch").addEventListener("click", async () => {
+  const turningOn = !document.getElementById("cmt-switch").classList.contains("on");
+  await api(turningOn ? "/api/training/closed-market/enable" : "/api/training/closed-market/disable", { method: "POST" });
+  poll();
+});
+document.getElementById("auto-switch").addEventListener("click", async () => {
+  const el = document.getElementById("auto-switch");
+  const turningOn = !el.classList.contains("on");
+  el.style.pointerEvents="none";
+  try { await api(turningOn ? "/api/auto-update/enable" : "/api/auto-update/disable", { method: "POST" }); } catch(e) {}
+  el.style.pointerEvents="";
+  poll();
+});
+
+// visibility refresh
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) poll(); });
+
+poll();
+setInterval(poll, 10000);
+setInterval(loadLiveQuote, 45000);
+</script>
+</body>
+</html>

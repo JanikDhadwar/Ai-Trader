@@ -27,6 +27,7 @@ FINAL HOLDOUT:
 V27 is NOT modified.
 """
 
+import time
 from pathlib import Path
 
 import numpy as np
@@ -38,6 +39,13 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 
 from trading_env_v25 import TradingEnvironment
+
+try:
+    from tqdm.auto import tqdm
+
+    HAS_TQDM = True
+except ImportError:
+    HAS_TQDM = False
 
 
 # ============================================================
@@ -110,7 +118,7 @@ class V28Environment(
 
 
 # ============================================================
-# CALLBACK
+# CALLBACK — rich progress with tqdm bar, % , ETA, fps, mean reward
 # ============================================================
 
 class ProgressCallback(
@@ -120,20 +128,47 @@ class ProgressCallback(
     def __init__(
         self,
         seed,
-        print_every=10_000
+        total_timesteps=None,
+        print_every=10_000,
     ):
 
         super().__init__()
 
         self.seed = seed
+        self.total_timesteps = total_timesteps
 
         self.print_every = (
             print_every
         )
 
         self.last_print = 0
+        self.start_time = None
+        self.pbar = None
+
+    def _on_training_start(self) -> None:
+        self.start_time = time.time()
+        total = self.total_timesteps or 0
+        if HAS_TQDM and total:
+            try:
+                self.pbar = tqdm(
+                    total=total,
+                    desc=f"[V28][Seed {self.seed}]",
+                    unit=" step",
+                    dynamic_ncols=True,
+                    bar_format="{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}]",
+                )
+            except Exception:
+                self.pbar = None
 
     def _on_step(self):
+
+        if self.pbar is not None:
+            try:
+                delta = self.num_timesteps - self.pbar.n
+                if delta > 0:
+                    self.pbar.update(delta)
+            except Exception:
+                pass
 
         if (
             self.num_timesteps
@@ -145,13 +180,44 @@ class ProgressCallback(
                 self.num_timesteps
             )
 
+            elapsed = time.time() - self.start_time if self.start_time else 0.0
+            fps = self.num_timesteps / elapsed if elapsed > 1e-6 else 0.0
+            total = self.total_timesteps or 0
+            if total > 0:
+                pct = 100.0 * self.num_timesteps / total
+                remaining = total - self.num_timesteps
+                eta = remaining / fps if fps > 1e-6 else 0.0
+                pct_str = f"{pct:5.1f}%"
+                eta_str = f"ETA {eta/60:5.1f}min"
+            else:
+                pct_str = "---"
+                eta_str = "ETA ---"
+
+            buf = list(self.model.ep_info_buffer) if getattr(self.model, "ep_info_buffer", None) else []
+            mean_r = float(sum(e["r"] for e in buf) / len(buf)) if buf else None
+            mean_r_str = f" | mean_ep_reward={mean_r:+.4f}" if mean_r is not None else ""
+            total_str = f"{total:,}" if total else "?"
+
             print(
-                f"[V28][Seed {self.seed}] "
-                f"Training steps: "
-                f"{self.num_timesteps:,}"
+                f"[V28][Seed {self.seed}] {self.num_timesteps:,}/{total_str} ({pct_str}) | {elapsed/60:.1f}min elapsed | {eta_str} | {fps:.0f} steps/s{mean_r_str}",
+                flush=True,
             )
 
         return True
+
+    def _on_training_end(self) -> None:
+        if self.pbar is not None:
+            try:
+                self.pbar.close()
+            except Exception:
+                pass
+            self.pbar = None
+        if self.start_time is not None:
+            elapsed = time.time() - self.start_time
+            print(
+                f"[V28][Seed {self.seed}] Training complete: {self.num_timesteps:,} steps in {elapsed/60:.1f} min ({elapsed:.0f}s)",
+                flush=True,
+            )
 
 
 # ============================================================
@@ -426,7 +492,7 @@ def train_seed(seed):
         total_timesteps=TOTAL_TIMESTEPS,
 
         callback=ProgressCallback(
-            seed
+            seed, total_timesteps=TOTAL_TIMESTEPS
         ),
 
         reset_num_timesteps=True,
